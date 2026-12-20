@@ -1149,7 +1149,7 @@ async function pullLegacy(force){
  if(!S.cfg.url)return;lastPull=Date.now();setSt("","كنجيب…");
  try{const j=await req({url:S.cfg.url+(S.cfg.url.includes("?")?"&":"?")+"t="+encodeURIComponent(S.cfg.tok),init:{method:"GET"}});
   if(!j||!j.ok){setSt("er",j&&j.error==="token"?"الكلمة السرية غالطة":"وقع مشكل فالشيت");return}
-  if(!j.state){setSt("ok","الشيت خاوي، غادي نرفع المعطيات");push();return}
+  if(!j.state){setSt("ok","الشيت خاوي، غادي نرفع المعطيات");await push();return}
   if(force||(+j.state.upd||0)>S.upd){const cfg=S.cfg;S=norm(Object.assign({},j.state,{cfg}));persist();setSt("ok","✓ جبت المعطيات من الشيت");render();toast("تحدّثات المعطيات")}
   else setSt("ok","✓ مزامنة")
  }catch(e){setSt("er","ما قدرتش نتصل (أنترنت ولا الرابط)")}}
@@ -1230,7 +1230,7 @@ const ACT={
  bclose(){closeBox()},addbox(){sheetBox()},ebox(id){sheetBox(id)},
  addbill(){sheetBill()},ebill(id){sheetBill(id)},adddebt(){sheetDebt()},edebt(id){sheetDebt(id)},
  seg(id){DT=id;render()},
- saveCfg(){const u=$("s_u").value.trim(),t=$("s_t").value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast("الرابط خاصو يبدا بـ https://script.google.com");return}S.cfg={url:u,tok:t};if(u)LS.d(KG);persist();if(u){setSt("","كنتصل…");pull(false).then(()=>{if(SYNC.s==="ok")toast("تربط مع Google Sheet")})}else setSt("","ما مربوطش بعد")},
+ saveCfg(){const u=$("s_u").value.trim(),t=$("s_t").value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast("الرابط خاصو يبدا بـ https://script.google.com");return}S.cfg={url:u,tok:t};if(u)LS.d(KG);persist();if(u){setSt("","كنتصل…");pull(false).then(()=>{toast(SYNC.s==="ok"?"✓ تربط مع Google Sheet":"✗ "+SYNC.m)}).catch(()=>toast("✗ ما قدرتش نتصل"))}else setSt("","ما مربوطش بعد")},
  push(){if(!S.cfg.url&&!gOn()){toast("ربط الأول");return}push()},
  pull(){if(!S.cfg.url&&!gOn()){toast("ربط الأول");return}pull(true)},
  async glink(){
