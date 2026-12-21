@@ -409,6 +409,38 @@ html,body{overflow-x:hidden}
 .swr.dg .swc{box-shadow:0 2rem 6rem #00000014}
 .swa{opacity:0}
 .swr.dg.sl .swa.l{opacity:1}
+/* sync pill + settings status */
+.hd h1{display:flex;align-items:center;gap:10rem}
+.syp{display:inline-flex;align-items:center;gap:5rem;font-size:11rem;font-weight:800;padding:4rem 9rem;border-radius:999rem;line-height:1;vertical-align:middle;transition:background .3s,color .3s}
+.syp i{width:7rem;height:7rem;border-radius:50%;background:currentColor;flex:none}
+.syp b{font-weight:800}
+.syp.ok{background:#e4f5ec;color:#2a8a64}
+.syp.er{background:#fdeceb;color:#c4574f}
+.syp.er i{animation:spb 1.2s infinite}
+.syp.bz{background:#fff3df;color:#c58a1f}
+.syp.bz i{animation:spb .8s infinite}
+@keyframes spb{50%{opacity:.25}}
+.st.big{padding:12rem 14rem;border-radius:18rem;background:#f4f5f8;font-weight:800;font-size:15rem;margin:6rem 0}
+.st .dot{width:10rem;height:10rem;border-radius:50%;background:#c9ccd4;display:inline-block;margin-inline-end:8rem}
+.st .dot.ok{background:#2fa077}.st .dot.er{background:#d9645c}
+.lk .au{color:#6d7078;font-weight:600;font-size:13rem;margin:4rem 4rem 6rem}
+.hd h1{display:block}
+.hd h1 .syp{margin-inline-start:10rem;white-space:nowrap;flex:none;position:relative;top:-4rem}
+.syp b{white-space:nowrap;writing-mode:horizontal-tb}
+#ov .seg button.on{background:#fff;box-shadow:0 2rem 8rem #0000001a;border-radius:999rem}
+/* sync icon: spinner / check / cross */
+.syp i{width:13rem;height:13rem;border-radius:50%;background:none;position:relative;display:inline-block;font-style:normal;flex:none}
+.syp i::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13rem;font-weight:900;line-height:1}
+.syp.ok i::after{content:"✓"}
+.syp.er i::after{content:"✕"}.syp.er i{animation:none}
+.syp.bz i{border:2.5rem solid currentColor;border-top-color:transparent;animation:spnr .75s linear infinite}
+@keyframes spnr{to{transform:rotate(360deg)}}
+.st .dot{width:20rem;height:20rem;background:none;position:relative;border-radius:50%;margin-inline-end:10rem;flex:none}
+.st .dot::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18rem;font-weight:900;line-height:1}
+.st .dot.ok{background:none;color:#2f9473}.st .dot.ok::after{content:"✓"}
+.st .dot.er{background:none;color:#cf655d}.st .dot.er::after{content:"✕"}
+.st .dot:not(.ok):not(.er){border:3rem solid #c58a1f;border-top-color:transparent;animation:spnr .75s linear infinite;color:#c58a1f}
+.st{display:flex;align-items:center}
 </style>
 <script src="config.js"></script>
 </head>
@@ -450,6 +482,8 @@ const inR=(d,r)=>d>=r.from&&d<=r.to;
 function rlabel(){const r=RG();if(r.k==="month")return mlabel(M);if(r.k==="day")return dlabel(r.from);return dlabel(r.from)+" ← "+dlabel(r.to)}
 /* ---------- state ---------- */
 const KEY="msf3";
+let LAST="";
+let DIRTY=false;
 let BG=null;
 const GROUPS=[["home","الدار","🏠"],["me","أنا","🙋"],["car","الطوموبيل","🚗"],["wife","مرتي","👩"],["kid","بنتي","👧"],["par","دار والديا","👨‍👩‍👦"],["must","أساسيات","📌"],["other","مصروفات أخرى","📦"]];
 const DEFB=[["home","الخضرة والفواكه","🥕"],["home","اللحم والدجاج","🍗"],["home","الحليب والفرماج","🥛"],["home","الحوت","🐟"],["home","الخبز والحلويات","🥖"],["home","السقاطة (المواد الأساسية)","🧂"],["home","الديترجون والتنظيف","🧽"],["home","الكوزينة والأواني","🍳"],["home","البوطة والغاز","🔥"],["home","الصيانة والإصلاحات","🔧"],["home","الأثاث والديكور","🛋️"],
@@ -473,11 +507,11 @@ function norm(o){o=o&&typeof o==="object"?o:{};const f=fresh();const ok=d=>DATE.
   tx:arr(o.tx).map(t=>({id:String(t.id||uid()),box:String(t.box||""),a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
   inc:arr(o.inc).map(t=>({id:String(t.id||uid()),k:KI[t.k]?t.k:"sal",a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
   bills:arr(o.bills).map(b=>{const paid={};if(b.paid&&typeof b.paid==="object")Object.keys(b.paid).forEach(k=>{if(!YMR.test(k))return;const v=b.paid[k];paid[k]=v&&typeof v==="object"?{d:ok(v.d),a:num(v.a)||num(b.a)}:{d:k+"-01",a:num(b.a)}});
-   return{id:String(b.id||uid()),pk:b.pk?String(b.pk):"",n:String(b.n||"").slice(0,40),a:num(b.a),day:Math.min(31,Math.max(1,parseInt(b.day)||1)),s:YMR.test(b.s)?b.s:YM0,debt:String(b.debt||""),end:YMR.test(b.end)?b.end:"",paid}}),
+   return{id:String(b.id||uid()),pk:b.pk?String(b.pk):"",n:String(b.n||"").slice(0,40),a:num(b.a),day:Math.min(31,Math.max(1,parseInt(b.day)||1)),s:YMR.test(b.s)?b.s:YM0,debt:String(b.debt||""),end:YMR.test(b.end)?b.end:"",paid,gone:!!b.gone}}),
   debts:arr(o.debts).map(b=>{const a=num(b.a);let pays=arr(b.pays).map(p=>({d:ok(p.d),a:num(p.a),k:p.k==="b"?"b":"d",b:String(p.b||""),m:YMR.test(p.m)?p.m:""})).filter(p=>p.a>0);
    if(!pays.length&&b.paid&&a>0)pays=[{d:b.pd&&DATE.test(b.pd)?b.pd:todayS(),a,k:"d",b:"",m:""}];
    const paid=a>0&&sum(pays)>=a-.005;
-   return{id:String(b.id||uid()),who:String(b.who||"").slice(0,40),a,due:ok(b.due),from:String(b.from||"sal"),n:String(b.n||"").slice(0,80),pays,paid,pd:paid&&pays.length?pays.reduce((m,p)=>p.d>m?p.d:m,""):""}}),
+   return{id:String(b.id||uid()),who:String(b.who||"").slice(0,40),a,due:ok(b.due),from:String(b.from||"sal"),n:String(b.n||"").slice(0,80),pays,paid,pd:paid&&pays.length?pays.reduce((m,p)=>p.d>m?p.d:m,""):"",gone:!!b.gone}}),
   pk:arr(o.pk).map(p=>({id:String(p.id||uid()),n:String(p.n||"").slice(0,40),m:num(p.m),t:num(p.t),pm:YMR.test(p.pm)?p.pm:"",got:!!p.got})),
   job:(()=>{const j=o.job&&typeof o.job==="object"?o.job:{};const seen={};return{pn:num(j.pn),pi:num(j.pi),inc:j.inc!==false,days:arr(j.days).map(d=>({d:ok(d.d),n:Math.max(0,parseInt(d.n)||0),i:Math.max(0,parseInt(d.i)||0),pn:num(d.pn),pi:num(d.pi)})).filter(d=>{if(seen[d.d])return false;seen[d.d]=1;return true})}})(),
   cfg:{url:String((o.cfg&&o.cfg.url)||""),tok:String((o.cfg&&o.cfg.tok)||"")}}}
@@ -488,11 +522,14 @@ function save(){S.upd=Date.now();persist();sched()}
 const box=id=>S.boxes.find(b=>b.id===id);
 let SQ="";
 const CHK='<svg class="cm" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const bAct=(b,tm)=>b.s<=tm&&(!b.end||b.end>=tm);
+const bAct=(b,tm)=>b.s<=tm&&(!b.end||b.end>=tm)&&(!b.gone||!!b.paid[tm]);
 const drem=d=>Math.max(0,Math.round((d.a-sum(d.pays))*100)/100);
 const isPl=d=>S.bills.some(b=>b.debt===d.id);
 const debtTail=b=>{const d=b.debt?S.debts.find(x=>x.id===b.debt):null;return d?" · باقي "+fmt(drem(d))+" د من كريدي "+esc(d.who):""};
 const missingDef=()=>{const have=new Set(S.boxes.map(b=>b.n));return DEFB.filter(([g,n])=>!have.has(n)&&!(ALIAS[n]&&have.has(ALIAS[n])))};
+
+function stopDebt(id){const d=S.debts.find(x=>x.id===id);if(!d)return;S.bills.filter(b=>b.debt===id).forEach(b=>stopBill(b.id));if(d.pays.length)d.gone=true;else S.debts=S.debts.filter(x=>x.id!==id)}
+function stopBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return;const ks=Object.keys(b.paid||{}).sort();if(!ks.length){S.bills=S.bills.filter(x=>x.id!==id);return}b.end=ks[ks.length-1];b.gone=true;b.pk=""}
 function fromLabel(f){if(f==="sal")return"الصالير";const p=S.pk.find(x=>x.id===f);if(!p)return"الصالير";return"قرعة "+p.n+(p.pm?" ("+MN[+p.pm.slice(5)-1]+")":"")}
 /* cash view of a period: bills/debts are deducted ONLY when paid */
 function calc(r){
@@ -523,7 +560,7 @@ function runNums(root,z){
  root.querySelectorAll(".n").forEach(e=>{const v=+e.dataset.v,k=e.dataset.k;const from=z?0:(k&&(k in NV)?NV[k]:v);if(k)NV[k]=v;if(from===v)return;
   const t0=performance.now(),D=600;e.textContent=fmt(Math.round(from));
   const step=t=>{const p=Math.min(1,(t-t0)/D),q=1-Math.pow(1-p,4);if(p<1){e.textContent=fmt(Math.round(from+(v-from)*q));requestAnimationFrame(step)}else e.textContent=fmt(v)};requestAnimationFrame(step)})}
-const mhead=(t,sub)=>`<div class="hd"><div><h1>${t}</h1>${sub?`<p>${sub}</p>`:""}</div><div class="mn">${PER?"":'<button data-act="mprev">›</button>'}<button class="mc" data-act="period"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>${rlabel()}</span></button>${PER?'<button data-act="pclr">×</button>':'<button data-act="mnext">‹</button>'}</div></div>`;
+const mhead=(t,sub)=>`<div class="hd"><div><h1>${t}${sdot()}</h1>${sub?`<p>${sub}</p>`:""}</div><div class="mn">${PER?"":'<button data-act="mprev">›</button>'}<button class="mc" data-act="period"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span>${rlabel()}</span></button>${PER?'<button data-act="pclr">×</button>':'<button data-act="mnext">‹</button>'}</div></div>`;
 const row=(ic,t,sub,right,act,cls)=>`<div class="row${cls?" "+cls:""}"${act?` data-act="${act}"`:""}><div class="ic">${ic}</div><div class="rt"><b>${t}</b>${sub?`<small>${sub}</small>`:""}</div>${right||""}</div>`;
 const rv=(a,sign,c,k)=>`<div class="rv ${c||""}">${sign||""}${nm(a,k)} <small>د</small></div>`;
 const hbtn=(act,id,l)=>`<button class="hb" data-act="noop" data-hold="${act}:${id}" data-l="${l}"><i></i><span>${l}</span></button>`;
@@ -536,7 +573,7 @@ function pkSub(p){const n=new Date();n.setHours(0,0,0,0);const days=Math.ceil((p
 function pHome(){
  const r=RG(),c=calc(r),tm=r.to.slice(0,7);
  const due=S.bills.filter(b=>bAct(b,tm)&&!b.paid[tm]).map(b=>({k:"bill",id:b.id,ic:b.debt?"🤝":"🧾",t:b.n,sub:"كل "+b.day+" فالشهر"+debtTail(b),a:b.a,o:b.day}))
-  .concat(S.debts.filter(d=>!d.paid&&!isPl(d)&&d.due<=r.to).map(d=>({k:"debt",id:d.id,ic:"🤝",t:"كريدي: "+d.who,sub:"آخر أجل "+dlabel(d.due)+" · "+esc(fromLabel(d.from)),a:drem(d),o:+d.due.slice(8),late:d.due<todayS()})))
+  .concat(S.debts.filter(d=>!d.gone&&!d.paid&&!isPl(d)&&d.due<=r.to).map(d=>({k:"debt",id:d.id,ic:"🤝",t:"كريدي: "+d.who,sub:"آخر أجل "+dlabel(d.due)+" · "+esc(fromLabel(d.from)),a:drem(d),o:+d.due.slice(8),late:d.due<todayS()})))
   .concat(S.pk.filter(pkSoon).map(p=>({k:"pk",id:p.id,ic:"🏺",t:"القرعة: "+p.n,sub:pkSub(p),a:p.t,o:0,l:"شديت"})))
   .sort((a,b)=>a.o-b.o).slice(0,6);
  const per=S.boxes.map(b=>({b,t:sum(S.tx.filter(x=>x.box===b.id&&inR(x.d,r)))})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,5);
@@ -586,11 +623,11 @@ function pDues(){
   const l=S.bills.filter(b=>bAct(b,M)).sort((a,b)=>a.day-b.day);
   const tot=sum(l),pd=sum(l.filter(b=>b.paid[M]).map(b=>({a:b.paid[M].a})));
   h+=`<div class="tot"><div><small>المجموع</small><b>${nm(tot,"d:t")} د</b></div><div><small>خلصتي</small><b class="pos">${nm(pd,"d:p")} د</b></div><div><small>باقي</small><b>${nm(Math.max(0,tot-pd),"d:r")} د</b></div></div>
-  <div class="cd">${l.length?l.map(b=>{const p=b.paid[M],late=!p&&(M<YM0||(M===YM0&&b.day<+todayS().slice(8)));return row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b)+(p?" · تخلص "+dlabel(p.d):late?" · فات الوقت":""),rv(b.a,"","","b:"+b.id)+(p?okp:hbtn("bill",b.id,"خلصت")),"",late?"late":"")}).join(""):'<div class="emp">زيد الواجبات اللي كتخلص كل شهر من الإعدادات:<br>الكرا، الما، الضو، الويفي، القرعة…</div>'}</div>
-  <p class="note">الواجب ما كيتنقصش من الباقي حتى تخلصو (بالضغط المطول على "خلصت"). التعديل والمسح كيكونو غير من الإعدادات.</p>`;
+  ${l.length?`<div class="rl">${l.map(b=>{const p=b.paid[M],late=!p&&(M<YM0||(M===YM0&&b.day<+todayS().slice(8)));return swr(row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b)+(b.end?" · حتى "+mlabel(b.end):"")+(p?" · تخلص "+dlabel(p.d):late?" · فات الوقت":""),rv(b.a,"","","b:"+b.id)+(p?`<button class="okp" data-act="ebill:${b.id}">✓ تخلصات ↩</button>`:hbtn("bill",b.id,"خلصت")),"",late?"late":""),"mbill",b.id)}).join("")}</div>`:'<div class="cd"><div class="emp">زيد الواجبات اللي كتخلص كل شهر من الإعدادات:<br>الكرا، الما، الضو، الويفي، القرعة…</div></div>'}
+  <p class="note">الواجب ما كيتنقصش من الباقي حتى تخلصو (بالضغط المطول على "خلصت"). غلطتي؟ ضغط على "✓ تخلصات ↩" باش ترجعو ما تخلصش. سلايد على السطر للتعديل والمسح.</p>`;
  }else{
-  const un=S.debts.filter(d=>!d.paid),tot=sum(un.map(d=>({a:drem(d)})));
-  const l=S.debts.filter(d=>!d.paid||(d.pd&&d.pd.startsWith(M))).sort((a,b)=>(a.paid-b.paid)||a.due.localeCompare(b.due));
+  const un=S.debts.filter(d=>!d.gone&&!d.paid),tot=sum(un.map(d=>({a:drem(d)})));
+  const l=S.debts.filter(d=>!d.gone).filter(d=>!d.paid||(d.pd&&d.pd.startsWith(M))).sort((a,b)=>(a.paid-b.paid)||a.due.localeCompare(b.due));
   h+=`<div class="tot"><div><small>باقي عليك</small><b class="${tot?"neg":""}">${nm(tot,"c:t")} د</b></div><div><small>عدد الكريدي</small><b>${un.length}</b></div></div>
   ${l.length?`<div class="rl">${l.map(d=>{const late=!d.paid&&!isPl(d)&&d.due<todayS(),pd=sum(d.pays),lb=S.bills.find(b=>b.debt===d.id);
    const sub=d.paid?"تردّ ✓":isPl(d)?(lb?fmt(lb.a)+" د فالشهر"+(lb.end?" · حتى "+mlabel(lb.end):""):"على شهور"):"آخر أجل "+dlabel(d.due)+" · "+esc(fromLabel(d.from))+(late?" · فات الوقت":"");
@@ -751,10 +788,13 @@ function pSet(){
  return `<div class="hd"><div><h1>الإعدادات</h1><p>الربط والنسخ والحماية</p></div></div>
  <div class="cd"><div class="sec" style="margin:0 0 4rem"><h2>📗 Google Sheet</h2></div>
  <p class="note" style="margin:0 0 6rem">المعطيات ديالك كتتسجل فـ Google Sheet ديالك وحدك: جدول للمصاريف وجدول للدخل وغيرهم، وكيتزامن وحدو.${g?' (دابا مربوط بحساب Google فـ "متقدم")':""}</p>
+ ${S.cfg.url&&!g?`<div class="lk"><div class="st big"><i class="dot ${sy.s}"></i><span>${esc(sy.m)}</span></div><div class="au">🔄 المزامنة أوتوماتيكية: كل 30 ثانية، وكل ما تبدل شي حاجة.</div>
+ <div class="sm"><button class="btn w" data-act="pull">مزامنة دابا</button>${sy.s==="er"?'<button class="btn w" data-act="push">عاود المحاولة</button>':""}</div></div>
+ <details class="dtl"><summary>تغيير الربط (الرابط والكلمة السرية)</summary>`:""}
  <input class="inp" id="s_u" placeholder="رابط Web App (https://script.google.com/…/exec)" value="${esc(S.cfg.url)}" dir="ltr" autocapitalize="off" autocorrect="off">
  <input class="inp" id="s_t" placeholder="الكلمة السرية (نفس اللي فالسكريبت)" value="${esc(S.cfg.tok)}" dir="ltr" autocapitalize="off" autocorrect="off">
- <div class="sm"><button class="btn gn" data-act="saveCfg">حفظ وربط</button>${S.cfg.url?'<button class="btn w" data-act="pull">مزامنة دابا</button>':""}</div>
- ${S.cfg.url&&!g?stt:""}${sy.s==="er"&&S.cfg.url&&!g?'<div class="sm"><button class="btn w" data-act="push">عاود المحاولة</button></div>':""}
+ <div class="sm"><button class="btn gn" data-act="saveCfg">حفظ وربط</button></div>
+ ${S.cfg.url&&!g?"</details>":""}
  <details class="dtl"><summary>كيفاش نربط؟ (مرة وحدة)</summary><ol>
  <li>فالكمبيوتر حل <b dir="ltr">sheets.new</b> وسمي الملف Masrefi.</li>
  <li>من فوق: <b dir="ltr">Extensions ← Apps Script</b>.</li>
@@ -769,7 +809,7 @@ function pSet(){
  <input type="file" id="imp" accept=".json,application/json" hidden></div>
  <div class="cd"><div class="sec" style="margin:0 0 4rem"><h2>الواجبات الشهرية</h2></div>
  <p class="note" style="margin:0 0 4rem">هنا كتزيد وتبدل وتمسح الواجبات. سلايد على السطر باش يبانو التعديل والمسح.</p>
- ${S.bills.filter(b=>!b.pk).length?`<div class="rl">${S.bills.filter(b=>!b.pk).map(b=>swr(row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b),rv(b.a)),"mbill",b.id)).join("")}</div>`:'<div class="emp">ما زدتي حتى واجب</div>'}
+ ${S.bills.filter(b=>!b.pk&&!b.gone).length?`<div class="rl">${S.bills.filter(b=>!b.pk&&!b.gone).map(b=>swr(row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b),rv(b.a)),"mbill",b.id)).join("")}</div>`:'<div class="emp">ما زدتي حتى واجب</div>'}
  <div class="acts" style="margin:8rem 0 0"><button class="btn" data-act="addbill">+ واجب جديد</button></div></div>
  <div class="cd"><div class="sec" style="margin:0 0 4rem"><h2>القرعات</h2></div>
  <p class="note" style="margin:0 0 4rem">القرعة: كتخلص كل شهر مبلغ معين، وفشهر واحد كتشد المجموع. زيدها هنا باش تبان ليك فالرئيسية وباش تقدر تردّ منها الكريدي.</p>
@@ -992,25 +1032,32 @@ function sheetBox(id){
    if(b){b.n=n;b.i=g()||"📦";b.g=gg()||"other"}else S.boxes.push({id:uid(),n,i:g()||"📦",g:gg()||"other"});save()})})}
 function sheetBill(id){
  const b=id?S.bills.find(x=>x.id===id):null;const P=["الكرا","الما","الضو","الأنترنت","الويفي","القروض","البوطة"];
- const pd=b&&b.paid[M];const ds=S.debts.filter(d=>!d.paid||(b&&b.debt===d.id));
+ const pd=b&&b.paid[M];const ds=S.debts.filter(d=>!d.gone).filter(d=>!d.paid||(b&&b.debt===d.id));
  sheet(`<h3>${b?"تعديل واجب":"واجب شهري جديد"}</h3>
  <div class="chips sl" id="l_p" style="margin-top:2rem">${chipH(P.map(p=>[p,p]),b&&P.includes(b.n)?b.n:"")}</div>
  <input class="inp" id="l_n" placeholder="السمية" maxlength="40" value="${b?esc(b.n):""}">
  <div class="amt" style="margin-top:10rem"><input id="l_a" inputmode="decimal" placeholder="0" value="${b?b.a:""}" autocomplete="off"><span>درهم</span></div>
  <div class="lbl">نهار فالشهر اللي كتخلص فيه</div>
  <input class="inp" id="l_d" inputmode="numeric" placeholder="1 - 31" value="${b?b.day:""}" style="margin-top:6rem">
+ <div id="l_pw"><div class="lbl">واش هاد الواجب دائم؟</div><div class="seg" id="l_per" style="margin:6rem 0 0"><button data-m="perm">دائم</button><button data-m="temp">مؤقت</button></div>
+ <div id="l_tw" style="display:none"><div class="lbl">كيبدا فأي شهر؟</div>${mpH("l_s0",b?b.s:M)}<div class="lbl">كيسالي فأي شهر؟ (اختياري)</div>${mpH("l_e0",b&&b.end?b.end:"")}</div></div>
  ${ds.length?`<div class="lbl">واش هاد الواجب تسديد ديال كريدي؟</div><div class="chips sl" id="l_c" style="margin-top:6rem">${chipH([["","ماشي كريدي"]].concat(ds.map(d=>[d.id,"🤝 "+esc(d.who)+" · باقي "+fmt(drem(d))])),b?b.debt:"")}</div>
  <div id="l_mw" style="display:${b&&b.debt?"":"none"}"><div class="lbl">شحال من شهر؟ (اختياري)</div><input class="inp" id="l_m" inputmode="numeric" placeholder="مثلا 10" value="${b&&b.end?monthsBetween(b.s,b.end):""}" style="margin-top:6rem"></div>`:""}
  ${goBtn("l_s")}${pd?delH("l_u","رجّعو لـ غير خالص ("+mlabel(M)+")"):""}${b?delH("l_x"):""}`,s=>{
   const g=chips("l_p");$("l_p").addEventListener("click",()=>{const v=g();if(v)$("l_n").value=v;});
   const gc=ds.length?chips("l_c"):null;
-  if(gc)$("l_c").addEventListener("click",()=>{const v=gc();$("l_mw").style.display=v?"":"none";if(v){const d=S.debts.find(x=>x.id===v);if(d&&!$("l_n").value.trim())$("l_n").value="تسديد: "+d.who}});
+  let per=b&&(b.end||b.s>M)?"temp":"perm";const syncP=()=>{s.querySelectorAll("#l_per button").forEach(x=>x.classList.toggle("on",x.dataset.m===per));$("l_tw").style.display=per==="temp"?"":"none"};
+  bindMP("l_s0");bindMP("l_e0");$("l_per").addEventListener("click",e=>{const x=e.target.closest("button");if(x){per=x.dataset.m;syncP()}});syncP();
+  if(b&&b.debt)$("l_pw").style.display="none";
+  if(gc)$("l_c").addEventListener("click",()=>{const v=gc();$("l_mw").style.display=v?"":"none";$("l_pw").style.display=v?"none":"";if(v){const d=S.debts.find(x=>x.id===v);if(d&&!$("l_n").value.trim())$("l_n").value="تسديد: "+d.who}});
   $("l_s").onclick=()=>commit($("l_s"),()=>{const n=$("l_n").value.trim(),a=num($("l_a").value),day=Math.min(31,Math.max(1,parseInt($("l_d").value)||0));
    if(!n){bad($("l_n"));return false}if(!a){bad($("l_a").parentNode);return false}if(!(parseInt($("l_d").value)>0)){bad($("l_d"));return false}
-   const dv=gc?gc():"",mo=dv?parseInt($("l_m").value)||0:0,s0=b?b.s:M,end=mo>0?mshift(s0,mo-1):"";
-   if(b)Object.assign(b,{n,a,day,debt:dv,end});else S.bills.push({id:uid(),pk:"",n,a,day,s:M,paid:{},debt:dv,end});save()});
+   const dv=gc?gc():"";let s0=b?b.s:M,end="";
+   if(dv){const mo=parseInt($("l_m").value)||0;end=mo>0?mshift(s0,mo-1):""}
+   else if(per==="temp"){s0=$("l_s0").dataset.v;end=$("l_e0").dataset.v||"";if(!/^\d{4}-\d{2}$/.test(s0)){toast("اختار شهر البداية");return false}if(end&&end<s0){toast("شهر النهاية قبل البداية");return false}}
+   if(b)Object.assign(b,{n,a,day,debt:dv,end,s:s0});else S.bills.push({id:uid(),pk:"",n,a,day,s:s0,paid:{},debt:dv,end});save()});
   if(pd)delBtn("l_u",()=>{delete b.paid[M];S.debts.forEach(d=>{const n=d.pays.length;d.pays=d.pays.filter(p=>!(p.b===b.id&&p.m===M));if(d.pays.length!==n){d.paid=drem(d)<=0;if(!d.paid)d.pd=""}})});
-  if(b)delBtn("l_x",()=>{S.bills=S.bills.filter(x=>x.id!==b.id)})})}
+  if(b)delBtn("l_x",()=>{stopBill(b.id)})})}
 const monthsBetween=(a,b)=>{const[y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return Math.max(1,(y2-y1)*12+m2-m1+1)};
 function sheetDebt(id,pre){
  const d=id?S.debts.find(x=>x.id===id):null;
@@ -1043,9 +1090,30 @@ function sheetDebt(id,pre){
    if(did&&$("d_i").querySelector(".chip.on"))S.inc.push({id:uid(),k:"loan",a,d:todayS(),n:"سلف من "+who});
    save()});
   if(d&&d.paid)delBtn("d_u",()=>{d.pays=d.pays.filter(p=>p.k!=="d");d.paid=drem(d)<=0;d.pd=""});
-  if(d)delBtn("d_x",()=>{S.debts=S.debts.filter(x=>x.id!==d.id);S.bills=S.bills.filter(b=>b.debt!==d.id)})})}
-function delPk(id){S.pk=S.pk.filter(x=>x.id!==id);S.bills=S.bills.filter(b=>b.pk!==id);S.debts.forEach(d=>{if(d.from===id)d.from="sal"})}
+  if(d)delBtn("d_x",()=>stopDebt(d.id))})}
+function delPk(id){S.bills.filter(b=>b.pk===id).forEach(b=>stopBill(b.id));S.pk=S.pk.filter(x=>x.id!==id);S.debts.forEach(d=>{if(d.from===id)d.from="sal"})}
+
 function sheetPk(id){
+ const p=id?S.pk.find(x=>x.id===id):null;
+ sheet(`<h3>${p?"تعديل القرعة":"قرعة جديدة"}</h3>
+ <input class="inp" id="k_n" placeholder="سمية القرعة (مثلا: قرعة الإحسان)" maxlength="30" value="${p?esc(p.n):""}" style="margin-top:2rem">
+ <div class="lbl">شحال كتخلص فالشهر</div><div class="amt" style="margin-top:6rem"><input id="k_m" inputmode="decimal" placeholder="0" value="${p&&p.m?p.m:""}" autocomplete="off"><span>د / شهر</span></div>
+ <div class="lbl">شحال غتشد فالأخير (المجموع)</div><div class="amt" style="margin-top:6rem"><input id="k_t" inputmode="decimal" placeholder="0" value="${p&&p.t?p.t:""}" autocomplete="off"><span>درهم</span></div>
+ <div class="lbl">نهار فالشهر اللي كتخلص فيه</div><input class="inp" id="k_d" inputmode="numeric" placeholder="1 - 31" value="${p&&p.d?p.d:""}" style="margin-top:6rem">
+ <div class="lbl">معاش غتبدا؟ (أول خلاص)</div>${mpH("k_s0",(p&&p.s)||M)}
+ <div class="lbl">معاش غتسالي؟ (آخر خلاص)</div>${mpH("k_e0",(p&&p.e)||"")}
+ <div class="lbl">فأي شهر غتشدها؟</div>${mpH("k_p",(p&&p.pm)||"")}
+ ${p?"":'<div class="chips" id="k_b">'+chipH([["1","✓ زيد الخلاص الشهري فالواجبات"]],"1")+"</div>"}
+ ${goBtn("k_s")}${p&&p.got?delH("k_u","رجّع: ما قبضتش هاد القرعة"):""}${p?delH("k_x"):""}`,s=>{
+  bindMP("k_p");bindMP("k_s0");bindMP("k_e0");if(!p){$("k_b").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)c.classList.toggle("on")})}
+  $("k_s").onclick=()=>commit($("k_s"),()=>{const n=$("k_n").value.trim(),m=num($("k_m").value),t=num($("k_t").value),pm=$("k_p").dataset.v;if(!n){bad($("k_n"));return false}if(!m){bad($("k_m").parentNode);return false}if(!t){bad($("k_t").parentNode);return false}if(!(parseInt($("k_d").value)>0)){bad($("k_d"));return false}
+   const dd=Math.min(31,Math.max(1,parseInt($("k_d").value)||0)),s0=$("k_s0").dataset.v,e0=$("k_e0").dataset.v;
+   if(!e0){toast("اختار الشهر اللي غتسالي فيه القرعة");return false}if(e0<s0){toast("شهر النهاية قبل البداية");return false}if(!pm){toast("اختار الشهر اللي غتشد فيه القرعة");return false}
+   if(p){Object.assign(p,{n,m,t,pm,d:dd,s:s0,e:e0});S.bills.forEach(b=>{if(b.pk===p.id){b.a=m;b.day=dd;b.s=s0;b.end=e0;b.n=/قرعة/.test(n)?n:"قرعة "+n}})}
+   else{const pid=uid();S.pk.push({id:pid,n,m,t,pm,got:false,d:dd,s:s0,e:e0});if($("k_b").querySelector(".chip.on"))S.bills.push({id:uid(),n:/قرعة/.test(n)?n:"قرعة "+n,a:m,day:dd,s:s0,end:e0,paid:{},pk:pid,debt:""})}save()});
+  if(p&&p.got)delBtn("k_u",()=>{p.got=false;const i=S.inc.findIndex(x=>x.k==="qr"&&x.a===p.t&&x.n==="قرعة "+p.n);if(i>=0)S.inc.splice(i,1)});
+  if(p)delBtn("k_x",()=>delPk(p.id))})}
+function sheetPkOld(id){
  const p=id?S.pk.find(x=>x.id===id):null;
  sheet(`<h3>${p?"تعديل القرعة":"قرعة جديدة"}</h3>
  <input class="inp" id="k_n" placeholder="سمية القرعة (مثلا: قرعة الشغل)" maxlength="30" value="${p?esc(p.n):""}" style="margin-top:2rem">
@@ -1069,7 +1137,7 @@ function swSet(r,x,anim){const c=r.querySelector(".swc");c.style.transition=anim
  if(x)r.classList.add("dg");else{clearTimeout(r._t);if(anim)r._t=setTimeout(()=>{if(!r._x){r.classList.remove("dg","sl","sr");r.querySelectorAll(".sd.arm").forEach(b=>{b.classList.remove("arm");b.querySelector("small").textContent="مسح"})}},400);else r.classList.remove("dg","sl","sr")}}
 function swClose(r,anim){if(!r)return;swSet(r,0,anim!==false);if(SWO===r)SWO=null}
 const EDIT={mx:id=>sheetX(id),mi:id=>sheetI(id),mbill:id=>sheetBill(id),mdebt:id=>sheetDebt(id),mj:id=>sheetJob(id),epk:id=>sheetPk(id)};
-const DELF={mx:id=>{S.tx=S.tx.filter(x=>x.id!==id)},mi:id=>{S.inc=S.inc.filter(x=>x.id!==id)},mbill:id=>{S.bills=S.bills.filter(x=>x.id!==id)},mdebt:id=>{S.debts=S.debts.filter(x=>x.id!==id);S.bills=S.bills.filter(b=>b.debt!==id)},mj:id=>{S.job.days=S.job.days.filter(x=>x.d!==id)},epk:id=>delPk(id)};
+const DELF={mx:id=>{S.tx=S.tx.filter(x=>x.id!==id)},mi:id=>{S.inc=S.inc.filter(x=>x.id!==id)},mbill:id=>stopBill(id),mdebt:id=>stopDebt(id),mj:id=>{S.job.days=S.job.days.filter(x=>x.d!==id)},epk:id=>delPk(id)};
 document.addEventListener("pointerdown",e=>{
  const c=e.target.closest&&e.target.closest(".swc");
  if(SWO&&(!c||c.parentNode!==SWO)&&!e.target.closest(".swa"))swClose(SWO);
@@ -1134,9 +1202,9 @@ document.addEventListener("pointerup",hbEnd);document.addEventListener("pointerc
 document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".hb"))e.preventDefault()});
 /* ---------- google sheets sync ---------- */
 let SYNC={s:"",m:"ما مربوطش بعد"},syncT=0;
-function setSt(s,m){SYNC={s,m};const e=document.querySelector(".st");if(e){e.querySelector(".dot").className="dot "+s;e.querySelector("span").textContent=m}}
+function setSt(s,m){if(s==="er")m="✕ فاشل: "+m;if(s==="ok"){const n=new Date();LAST=pad(n.getHours())+":"+pad(n.getMinutes());m="✓ آخر مزامنة "+LAST+":"+pad(n.getSeconds())}SYNC={s,m,t:Date.now()};document.querySelectorAll(".st").forEach(e=>{const d=e.querySelector(".dot");if(d)d.className="dot "+s;e.querySelector("span").textContent=m});if(s==="ok")DIRTY=false;paintSp()}
 if(S.cfg.url||gOn())SYNC={s:"",m:"مربوط"};
-function sched(){if(!S.cfg.url&&!gOn())return;clearTimeout(syncT);setSt("","كيتسجل…");syncT=setTimeout(push,1600)}
+function sched(){if(!S.cfg.url&&!gOn())return;DIRTY=true;clearTimeout(syncT);setSt("","كيتسجل…");syncT=setTimeout(push,1600)}
 
 async function req(opts){const c=new AbortController();const to=setTimeout(()=>c.abort(),25000);try{const r=await fetch(opts.url,Object.assign({signal:c.signal,redirect:"follow",referrerPolicy:"no-referrer"},opts.init));return await r.json()}finally{clearTimeout(to)}}
 async function pushLegacy(){
@@ -1230,7 +1298,7 @@ const ACT={
  bclose(){closeBox()},addbox(){sheetBox()},ebox(id){sheetBox(id)},
  addbill(){sheetBill()},ebill(id){sheetBill(id)},adddebt(){sheetDebt()},edebt(id){sheetDebt(id)},
  seg(id){DT=id;render()},
- saveCfg(){const u=$("s_u").value.trim(),t=$("s_t").value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast("الرابط خاصو يبدا بـ https://script.google.com");return}S.cfg={url:u,tok:t};if(u)LS.d(KG);persist();if(u){setSt("","كنتصل…");pull(false).then(()=>{toast(SYNC.s==="ok"?"✓ تربط مع Google Sheet":"✗ "+SYNC.m)}).catch(()=>toast("✗ ما قدرتش نتصل"))}else setSt("","ما مربوطش بعد")},
+ saveCfg(){const u=$("s_u").value.trim(),t=$("s_t").value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast("الرابط خاصو يبدا بـ https://script.google.com");return}S.cfg={url:u,tok:t};if(u)LS.d(KG);persist();if(u){setSt("","كنتصل…");pull(false).then(()=>{(SYNC.s==="ok")&&render();toast(SYNC.s==="ok"?"✓ تربط مع Google Sheet":"✗ "+SYNC.m)}).catch(()=>toast("✗ ما قدرتش نتصل"))}else setSt("","ما مربوطش بعد")},
  push(){if(!S.cfg.url&&!gOn()){toast("ربط الأول");return}push()},
  pull(){if(!S.cfg.url&&!gOn()){toast("ربط الأول");return}pull(true)},
  async glink(){
@@ -1403,7 +1471,7 @@ function boxHTML(id){
  <div class="cd hero"><div class="lb">المصروف</div><div class="big neg">${nm(sum(l),"bp:"+id)}<small>درهم</small></div><div class="lb" style="margin:0">${l.length} عملية</div></div>
  <div class="acts"><button class="btn rd" data-act="addx:${id}">− زيد مصروف</button></div>
  ${g||'<div class="cd"><div class="emp">ما كاين والو فهاد الصندوق</div></div>'}`}
-Object.assign(ACT,{bg(id){BG=id;render()},bgback(){BG=null;render()},
+Object.assign(ACT,{ebill(id){sheetBill(id)},bg(id){BG=id;render()},bgback(){BG=null;render()},
  bsort(id){S.bs=id;save();render()},
  adddef(){const m=missingDef();m.forEach(([g,n,i])=>S.boxes.push({id:uid(),n,i,g}));save();render();toast("تزادو "+m.length+" صندوق")},
  copygs(){const done=()=>toast("تنسخ الكود ✓");try{navigator.clipboard.writeText(GS).then(done,()=>toast("ما قدرتش ننسخ. جرب من الكمبيوتر"))}catch(_){toast("ما قدرتش ننسخ. جرب من الكمبيوتر")}},
@@ -1419,6 +1487,14 @@ document.addEventListener("change",e=>{if(e.target.id!=="imp")return;const f=e.t
   sheet(`<h3>⬆︎ استيراد نسخة</h3><p class="note" style="margin:0 0 6rem">النسخة فيها: ${n.tx.length} مصروف · ${n.inc.length} دخل · ${n.bills.length} واجب · ${n.debts.length} كريدي · ${n.pk.length} قرعة. غادي تعوض المعطيات اللي عندك دابا (كنحتافظ بنسخة منها باش تقدر ترجع).</p><button class="go" id="im_go" data-t="استرجع">استرجع</button>`,s=>{
    $("im_go").onclick=()=>commit($("im_go"),()=>{LS.s("msf3_prev",JSON.stringify(Object.assign({},S,{cfg:undefined})));const cfg=S.cfg;S=norm(Object.assign({},o,{cfg}));PER=null;M=YM0;save()})})};
  rd.readAsText(f)});
+
+/* ---- auto sync + status pill ---- */
+function spInfo(){const l=!!(S.cfg.url||gOn());if(!l)return["nl",""];if(!navigator.onLine)return["er","ما كاينش أنترنت"];if(SYNC.s==="ok")return["ok","مزامن · "+LAST];if(SYNC.s==="er")return["er","فاشل"];return["bz","كيزامن…"]}
+function sdot(){const[c,t]=spInfo();return c==="nl"?"":`<span class="syp ${c}"><i></i><b>${t}</b></span>`}
+function paintSp(){const[c,t]=spInfo();document.querySelectorAll(".syp").forEach(e=>{e.className="syp "+c;e.querySelector("b").textContent=t;if(c==="nl")e.remove()})}
+addEventListener("online",()=>{paintSp();if(S.cfg.url||gOn())(DIRTY?push():pull(false))});addEventListener("offline",paintSp);
+setInterval(async()=>{if(document.visibilityState!=="visible"||!(S.cfg.url||gOn())||!navigator.onLine)return;if(SYNC.s===""&&SYNC.t&&Date.now()-SYNC.t<20000)return;if(!SH&&!EP)await pull(false);await push()},60000);
+if(S.cfg.url||gOn())setTimeout(()=>pull(false),1200);
 
 Object.assign(ACT,{jadv:()=>sheetI(null,"adv")});
 buildNav();show(TAB);launch();
