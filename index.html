@@ -441,6 +441,10 @@ html,body{overflow-x:hidden}
 .st .dot.er{background:none;color:#cf655d}.st .dot.er::after{content:"✕"}
 .st .dot:not(.ok):not(.er){border:3rem solid #c58a1f;border-top-color:transparent;animation:spnr .75s linear infinite;color:#c58a1f}
 .st{display:flex;align-items:center}
+#ov .sh .foot{background:transparent;box-shadow:none}
+#ov .sh .sb:has(.foot){display:flex;flex-direction:column}
+#ov .sh .sb:has(.foot)>*{flex:none}
+#ov .sh .sb:has(.foot)>.foot{margin-top:auto}
 </style>
 <script src="config.js"></script>
 </head>
@@ -467,7 +471,7 @@ const dlabel=d=>{const[y,m,x]=d.split("-");return +x+" "+MN[+m-1]};
 const num=v=>{v=String(v==null?"":v).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[،,]/g,".").replace(/\s/g,"");v=parseFloat(v);return isFinite(v)&&v>0?Math.round(v*100)/100:0};
 const fmt=n=>(Math.round(n*100)/100).toLocaleString("en-US",{maximumFractionDigits:2});
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
-const arr=x=>Array.isArray(x)?x:[];
+const arr=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==="object"&&!Array.isArray(v)):[];
 const sum=a=>a.reduce((s,x)=>s+x.a,0);
 const DATE=/^\d{4}-\d\d-\d\d$/,YMR=/^\d{4}-\d\d$/;
 function zoom(){
@@ -506,13 +510,13 @@ function norm(o){o=o&&typeof o==="object"?o:{};const f=fresh();const ok=d=>DATE.
   boxes:o.boxes?arr(o.boxes).map(b=>{const n=String(b.n||"").slice(0,40);return{id:String(b.id||uid()),n,i:String(b.i||"📦").slice(0,4),g:GI[b.g]?b.g:(b.g==="food"?"home":guessG(n))}}):f.boxes,
   tx:arr(o.tx).map(t=>({id:String(t.id||uid()),box:String(t.box||""),a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
   inc:arr(o.inc).map(t=>({id:String(t.id||uid()),k:KI[t.k]?t.k:"sal",a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
-  bills:arr(o.bills).map(b=>{const paid={};if(b.paid&&typeof b.paid==="object")Object.keys(b.paid).forEach(k=>{if(!YMR.test(k))return;const v=b.paid[k];paid[k]=v&&typeof v==="object"?{d:ok(v.d),a:num(v.a)||num(b.a)}:{d:k+"-01",a:num(b.a)}});
+  bills:arr(o.bills).map(b=>{const paid={};if(b.paid&&typeof b.paid==="object")Object.keys(b.paid).forEach(k=>{if(!YMR.test(k))return;const v=b.paid[k];paid[k]=v&&typeof v==="object"?{d:ok(v.d),a:num(v.a)||num(b.a),x:v.x?1:0}:{d:k+"-01",a:num(b.a)}});
    return{id:String(b.id||uid()),pk:b.pk?String(b.pk):"",n:String(b.n||"").slice(0,40),a:num(b.a),day:Math.min(31,Math.max(1,parseInt(b.day)||1)),s:YMR.test(b.s)?b.s:YM0,debt:String(b.debt||""),end:YMR.test(b.end)?b.end:"",paid,gone:!!b.gone}}),
   debts:arr(o.debts).map(b=>{const a=num(b.a);let pays=arr(b.pays).map(p=>({d:ok(p.d),a:num(p.a),k:p.k==="b"?"b":"d",b:String(p.b||""),m:YMR.test(p.m)?p.m:""})).filter(p=>p.a>0);
    if(!pays.length&&b.paid&&a>0)pays=[{d:b.pd&&DATE.test(b.pd)?b.pd:todayS(),a,k:"d",b:"",m:""}];
    const paid=a>0&&sum(pays)>=a-.005;
    return{id:String(b.id||uid()),who:String(b.who||"").slice(0,40),a,due:ok(b.due),from:String(b.from||"sal"),n:String(b.n||"").slice(0,80),pays,paid,pd:paid&&pays.length?pays.reduce((m,p)=>p.d>m?p.d:m,""):"",gone:!!b.gone}}),
-  pk:arr(o.pk).map(p=>({id:String(p.id||uid()),n:String(p.n||"").slice(0,40),m:num(p.m),t:num(p.t),pm:YMR.test(p.pm)?p.pm:"",got:!!p.got})),
+  pk:arr(o.pk).map(p=>({id:String(p.id||uid()),n:String(p.n||"").slice(0,40),m:num(p.m),t:num(p.t),pm:YMR.test(p.pm)?p.pm:"",got:!!p.got,d:Math.min(31,Math.max(1,parseInt(p.d)||1)),s:YMR.test(p.s)?p.s:"",e:YMR.test(p.e)?p.e:"",x:arr(p.x).map(q=>({a:num(q.a),pm:YMR.test(q.pm)?q.pm:"",got:!!q.got})).filter(q=>q.a>0)})),
   job:(()=>{const j=o.job&&typeof o.job==="object"?o.job:{};const seen={};return{pn:num(j.pn),pi:num(j.pi),inc:j.inc!==false,days:arr(j.days).map(d=>({d:ok(d.d),n:Math.max(0,parseInt(d.n)||0),i:Math.max(0,parseInt(d.i)||0),pn:num(d.pn),pi:num(d.pi)})).filter(d=>{if(seen[d.d])return false;seen[d.d]=1;return true})}})(),
   cfg:{url:String((o.cfg&&o.cfg.url)||""),tok:String((o.cfg&&o.cfg.tok)||"")}}}
 let S;try{S=norm(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=norm(null)}
@@ -530,17 +534,23 @@ const missingDef=()=>{const have=new Set(S.boxes.map(b=>b.n));return DEFB.filter
 
 function stopDebt(id){const d=S.debts.find(x=>x.id===id);if(!d)return;S.bills.filter(b=>b.debt===id).forEach(b=>stopBill(b.id));if(d.pays.length)d.gone=true;else S.debts=S.debts.filter(x=>x.id!==id)}
 function stopBill(id){const b=S.bills.find(x=>x.id===id);if(!b)return;const ks=Object.keys(b.paid||{}).sort();if(!ks.length){S.bills=S.bills.filter(x=>x.id!==id);return}b.end=ks[ks.length-1];b.gone=true;b.pk=""}
-function fromLabel(f){if(f==="sal")return"الصالير";const p=S.pk.find(x=>x.id===f);if(!p)return"الصالير";return"قرعة "+p.n+(p.pm?" ("+MN[+p.pm.slice(5)-1]+")":"")}
+
+const pkParts=p=>[{i:0,t:p.t,pm:p.pm,got:p.got}].concat((p.x||[]).map((q,j)=>({i:j+1,t:q.a,pm:q.pm,got:q.got})));
+const pkTot=p=>pkParts(p).reduce((s,q)=>s+(q.t||0),0);
+const pkNext=p=>pkParts(p).find(q=>!q.got&&q.pm)||pkParts(p)[0];
+const pkName=(p,i)=>"قرعة "+p.n+(p.x&&p.x.length?" (حصة "+(i+1)+")":"");
+const pkLine=p=>(p.m?fmt(p.m)+" د فالشهر · ":"")+pkParts(p).filter(q=>q.t>0||q.pm).map(q=>(q.t?fmt(q.t)+" د ":"")+(q.pm?"فـ "+mlabel(q.pm):"")+(q.got?" ✓":"")).join(" + ");
+function fromLabel(f){if(f==="sal")return"الصالير";const p=S.pk.find(x=>x.id===f);if(!p)return"الصالير";const nx=pkNext(p).pm;return"قرعة "+p.n+(nx?" ("+MN[+nx.slice(5)-1]+")":"")}
 /* cash view of a period: bills/debts are deducted ONLY when paid */
 function calc(r){
  const inc=S.inc.filter(x=>inR(x.d,r));const by={};KINDS.forEach(k=>by[k[0]]=sum(inc.filter(x=>x.k===k[0])));
  const total=sum(inc);
- let bp=0,bpn=0;S.bills.forEach(b=>Object.keys(b.paid).forEach(k=>{const p=b.paid[k];if(inR(p.d,r)){bp+=p.a;bpn++}}));
+ let bp=0,bpn=0;S.bills.forEach(b=>Object.keys(b.paid).forEach(k=>{const p=b.paid[k];if(inR(p.d,r)&&!p.x){bp+=p.a;bpn++}}));
  let dp=0;S.debts.forEach(d=>d.pays.forEach(p=>{if(p.k==="d"&&inR(p.d,r))dp+=p.a}));
  const exp=sum(S.tx.filter(x=>inR(x.d,r)));
  const tm=r.to.slice(0,7);
  const bl=S.bills.filter(b=>bAct(b,tm)&&!b.paid[tm]);const billLeft=sum(bl);
- const debtLeft=sum(S.debts.filter(d=>!d.paid&&!isPl(d)&&d.due<=r.to).map(d=>({a:drem(d)})));
+ const debtLeft=sum(S.debts.filter(d=>!d.gone&&!d.paid&&!isPl(d)&&d.due<=r.to).map(d=>({a:drem(d)})));
  return{by,total,bp,bpn,dp,exp,billLeft,debtLeft,rem:total-bp-dp-exp}}
 const calcM=ym=>calc({k:"month",from:ym+"-01",to:ym+"-"+eom(ym)});
 /* ---------- icons / ui bits ---------- */
@@ -574,7 +584,7 @@ function pHome(){
  const r=RG(),c=calc(r),tm=r.to.slice(0,7);
  const due=S.bills.filter(b=>bAct(b,tm)&&!b.paid[tm]).map(b=>({k:"bill",id:b.id,ic:b.debt?"🤝":"🧾",t:b.n,sub:"كل "+b.day+" فالشهر"+debtTail(b),a:b.a,o:b.day}))
   .concat(S.debts.filter(d=>!d.gone&&!d.paid&&!isPl(d)&&d.due<=r.to).map(d=>({k:"debt",id:d.id,ic:"🤝",t:"كريدي: "+d.who,sub:"آخر أجل "+dlabel(d.due)+" · "+esc(fromLabel(d.from)),a:drem(d),o:+d.due.slice(8),late:d.due<todayS()})))
-  .concat(S.pk.filter(pkSoon).map(p=>({k:"pk",id:p.id,ic:"🏺",t:"القرعة: "+p.n,sub:pkSub(p),a:p.t,o:0,l:"شديت"})))
+  .concat(S.pk.flatMap(p=>pkParts(p).filter(pkSoon).map(q=>({k:"pk",id:p.id+"|"+q.i,ic:"🏺",t:"القرعة: "+p.n+(p.x&&p.x.length?" (حصة "+(q.i+1)+")":""),sub:pkSub(q),a:q.t,o:0,l:"شديت"}))))
   .sort((a,b)=>a.o-b.o).slice(0,6);
  const per=S.boxes.map(b=>({b,t:sum(S.tx.filter(x=>x.box===b.id&&inR(x.d,r)))})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,5);
  const rec=S.tx.filter(x=>inR(x.d,r)).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
@@ -623,7 +633,8 @@ function pDues(){
   const l=S.bills.filter(b=>bAct(b,M)).sort((a,b)=>a.day-b.day);
   const tot=sum(l),pd=sum(l.filter(b=>b.paid[M]).map(b=>({a:b.paid[M].a})));
   h+=`<div class="tot"><div><small>المجموع</small><b>${nm(tot,"d:t")} د</b></div><div><small>خلصتي</small><b class="pos">${nm(pd,"d:p")} د</b></div><div><small>باقي</small><b>${nm(Math.max(0,tot-pd),"d:r")} د</b></div></div>
-  ${l.length?`<div class="rl">${l.map(b=>{const p=b.paid[M],late=!p&&(M<YM0||(M===YM0&&b.day<+todayS().slice(8)));return swr(row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b)+(b.end?" · حتى "+mlabel(b.end):"")+(p?" · تخلص "+dlabel(p.d):late?" · فات الوقت":""),rv(b.a,"","","b:"+b.id)+(p?`<button class="okp" data-act="ebill:${b.id}">✓ تخلصات ↩</button>`:hbtn("bill",b.id,"خلصت")),"",late?"late":""),"mbill",b.id)}).join("")}</div>`:'<div class="cd"><div class="emp">زيد الواجبات اللي كتخلص كل شهر من الإعدادات:<br>الكرا، الما، الضو، الويفي، القرعة…</div></div>'}
+  ${l.length?`<div class="rl">${l.map(b=>{const p=b.paid[M],late=!p&&(M<YM0||(M===YM0&&b.day<+todayS().slice(8)));return swr(row(b.debt?"🤝":"🧾",esc(b.n),"كل "+b.day+" فالشهر"+debtTail(b)+(b.end?" · حتى "+mlabel(b.end):"")+(p?" · تخلص "+dlabel(p.d):late?" · فات الوقت":""),rv(b.a,"","","b:"+b.id)+(p?`<button class="okp" data-act="ebill:${b.id}">✓ تخلصات ↩</button>`:hbtn("bill",b.id,"خلصت")),"",late?"late":""),"mbill",b.id)}).join("")}</div>`:'<div class="cd"><div class="emp">ما كاين حتى واجب فهاد الشهر.<br>زيد الكرا، الما، الضو، الويفي، القرعة…</div></div>'}
+  <div class="acts" style="margin:10rem 0 0"><button class="btn" data-act="addbill">+ واجب جديد</button><button class="btn" data-act="addpk">+ قرعة جديدة</button></div>
   <p class="note">الواجب ما كيتنقصش من الباقي حتى تخلصو (بالضغط المطول على "خلصت"). غلطتي؟ ضغط على "✓ تخلصات ↩" باش ترجعو ما تخلصش. سلايد على السطر للتعديل والمسح.</p>`;
  }else{
   const un=S.debts.filter(d=>!d.gone&&!d.paid),tot=sum(un.map(d=>({a:drem(d)})));
@@ -729,7 +740,7 @@ function pJob(){
  <div class="ln"><span>🇲🇦 وطنية: ${nn} × ${fmt(J.pn)}</span><b>${nm(en,"j:n")}</b></div>
  <div class="ln"><span>🌍 دولية: ${ni} × ${fmt(J.pi)}</span><b>${nm(ei,"j:i")}</b></div>
  <div class="ln"><span>المعدل فالنهار (على ${el} ${el===1?"نهار":"أيام"} من الفترة)</span><b>${nm(avg,"j:a")}</b></div>
- ${proj!==null?`<div class="ln"><span>التقدير فآخر ${PER?"الفترة":"الشهر"}</span><b class="pos">${nm(proj,"j:p")}</b></div><p class="note" style="margin:8rem 0 0">${fmt(earn)} ÷ ${el} ${el===1?"نهار":"أيام"} ≈ ${fmt(avg)} فالنهار × ${LL} نهار ديال ${PER?"الفترة":"الشهر"} = ${fmt(proj)}. التقدير إلا بقيتي على نفس الوتيرة.</p>`:""}</div>
+ ${proj!==null?`<div class="ln"><span>التقدير فآخر ${PER?"الفترة":"الشهر"}</span><b class="pos">${nm(proj,"j:p")}</b></div><p class="note" style="margin:8rem 0 0">${fmt(earn)} ÷ ${el} ${el===1?"نهار":"أيام"} ≈ ${(Math.round(avg*10)/10).toLocaleString("en")} فالنهار × ${LL} نهار ديال ${PER?"الفترة":"الشهر"} = ${fmt(proj)}. التقدير إلا بقيتي على نفس الوتيرة.</p>`:""}</div>
  ${jchart(r,worked,avg,left)}
  <div class="acts"><button class="btn" data-act="jadd">+ كوليات اليوم</button><button class="btn w" data-act="jprice">الأثمنة</button></div>
  <div class="cd">${ds.length?`<div class="rl">`+ds.map(x=>swr(row("🚚",dlabel(x.d),x.n+" وطنية · "+x.i+" دولية",rv(jamt(x),"","","jd:"+x.d),""),"mj",x.d)).join("")+`</div>`:'<div class="emp">ما سجلتي حتى كوليه فهاد المدة</div>'}</div>
@@ -813,7 +824,7 @@ function pSet(){
  <div class="acts" style="margin:8rem 0 0"><button class="btn" data-act="addbill">+ واجب جديد</button></div></div>
  <div class="cd"><div class="sec" style="margin:0 0 4rem"><h2>القرعات</h2></div>
  <p class="note" style="margin:0 0 4rem">القرعة: كتخلص كل شهر مبلغ معين، وفشهر واحد كتشد المجموع. زيدها هنا باش تبان ليك فالرئيسية وباش تقدر تردّ منها الكريدي.</p>
- ${S.pk.length?`<div class="rl">${S.pk.map(p=>swr(row("🏺",esc(p.n),(p.m?fmt(p.m)+" د فالشهر":"")+(p.pm?(p.m?" · ":"")+"كتشدّها "+mlabel(p.pm):"")+(p.got?" · تشدات ✓":""),p.t?rv(p.t):""),"epk",p.id)).join("")}</div>`:""}
+ ${S.pk.length?`<div class="rl">${S.pk.map(p=>swr(row("🏺",esc(p.n),pkLine(p),pkTot(p)?rv(pkTot(p)):""),"epk",p.id)).join("")}</div>`:""}
  <div class="acts" style="margin:8rem 0 0"><button class="btn" data-act="addpk">+ قرعة جديدة</button></div></div>
  <div class="cd"><div class="sec" style="margin:0 0 4rem"><h2>الحماية</h2></div>
  <p class="note" style="margin:0 0 2rem">باش ما يتمسحو المعطيات بالغلط، "مسح كلشي" كيطلب منك تأكيد.</p>
@@ -1017,8 +1028,8 @@ function sheetXI(kind,id,preBox){
 }
 function sheetX(id,boxId){sheetXI("x",id,boxId)}
 function sheetI(id,k){sheetXI("i",id,k)}
-function fromChips(sel){return chipH([["sal","💼 الصالير"]].concat(S.pk.map(p=>[p.id,"🏺 "+esc(p.n)+(p.pm?" · "+MN[+p.pm.slice(5)-1]:"")])),sel)}
-function bindFrom(id,dueId){const el=$(id);el.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const p=S.pk.find(x=>x.id===c.dataset.v);if(p&&p.pm)$(dueId).value=p.pm+"-01"})}
+function fromChips(sel){return chipH([["sal","💼 الصالير"]].concat(S.pk.map(p=>[p.id,"🏺 "+esc(p.n)+(pkNext(p).pm?" · "+MN[+pkNext(p).pm.slice(5)-1]:"")])),sel)}
+function bindFrom(id,dueId){const el=$(id);el.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const p=S.pk.find(x=>x.id===c.dataset.v);if(p&&pkNext(p).pm)$(dueId).value=pkNext(p).pm+"-01"})}
 
 function sheetBox(id){
  const b=id?box(id):null;const E=["🥕","🍗","🥛","🧂","🧽","🚗","👩","👧","🌭","🏠","💊","📱","👕","🎁","⚽","🍞","🐟","☕","🧒","🛒","⛽","🔧","✈️","📦","💡","🍳","🛏️","🎒"];
@@ -1041,6 +1052,7 @@ function sheetBill(id){
  <input class="inp" id="l_d" inputmode="numeric" placeholder="1 - 31" value="${b?b.day:""}" style="margin-top:6rem">
  <div id="l_pw"><div class="lbl">واش هاد الواجب دائم؟</div><div class="seg" id="l_per" style="margin:6rem 0 0"><button data-m="perm">دائم</button><button data-m="temp">مؤقت</button></div>
  <div id="l_tw" style="display:none"><div class="lbl">كيبدا فأي شهر؟</div>${mpH("l_s0",b?b.s:M)}<div class="lbl">كيسالي فأي شهر؟ (اختياري)</div>${mpH("l_e0",b&&b.end?b.end:"")}</div></div>
+ ${b?"":`<div id="l_apw"><div class="chips" id="l_ap" style="margin-top:10rem">${chipH([["1","✓ ديجا خلصتو هاد الشهر ("+mlabel(M)+") · ما تنقصش من الجيب"]],"")}</div></div>`}
  ${ds.length?`<div class="lbl">واش هاد الواجب تسديد ديال كريدي؟</div><div class="chips sl" id="l_c" style="margin-top:6rem">${chipH([["","ماشي كريدي"]].concat(ds.map(d=>[d.id,"🤝 "+esc(d.who)+" · باقي "+fmt(drem(d))])),b?b.debt:"")}</div>
  <div id="l_mw" style="display:${b&&b.debt?"":"none"}"><div class="lbl">شحال من شهر؟ (اختياري)</div><input class="inp" id="l_m" inputmode="numeric" placeholder="مثلا 10" value="${b&&b.end?monthsBetween(b.s,b.end):""}" style="margin-top:6rem"></div>`:""}
  ${goBtn("l_s")}${pd?delH("l_u","رجّعو لـ غير خالص ("+mlabel(M)+")"):""}${b?delH("l_x"):""}`,s=>{
@@ -1049,13 +1061,14 @@ function sheetBill(id){
   let per=b&&(b.end||b.s>M)?"temp":"perm";const syncP=()=>{s.querySelectorAll("#l_per button").forEach(x=>x.classList.toggle("on",x.dataset.m===per));$("l_tw").style.display=per==="temp"?"":"none"};
   bindMP("l_s0");bindMP("l_e0");$("l_per").addEventListener("click",e=>{const x=e.target.closest("button");if(x){per=x.dataset.m;syncP()}});syncP();
   if(b&&b.debt)$("l_pw").style.display="none";
-  if(gc)$("l_c").addEventListener("click",()=>{const v=gc();$("l_mw").style.display=v?"":"none";$("l_pw").style.display=v?"none":"";if(v){const d=S.debts.find(x=>x.id===v);if(d&&!$("l_n").value.trim())$("l_n").value="تسديد: "+d.who}});
+  if(!b)$("l_ap").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)c.classList.toggle("on")});
+  if(gc)$("l_c").addEventListener("click",()=>{const v=gc();if($("l_apw"))$("l_apw").style.display=v?"none":"";$("l_mw").style.display=v?"":"none";$("l_pw").style.display=v?"none":"";if(v){const d=S.debts.find(x=>x.id===v);if(d&&!$("l_n").value.trim())$("l_n").value="تسديد: "+d.who}});
   $("l_s").onclick=()=>commit($("l_s"),()=>{const n=$("l_n").value.trim(),a=num($("l_a").value),day=Math.min(31,Math.max(1,parseInt($("l_d").value)||0));
    if(!n){bad($("l_n"));return false}if(!a){bad($("l_a").parentNode);return false}if(!(parseInt($("l_d").value)>0)){bad($("l_d"));return false}
    const dv=gc?gc():"";let s0=b?b.s:M,end="";
    if(dv){const mo=parseInt($("l_m").value)||0;end=mo>0?mshift(s0,mo-1):""}
    else if(per==="temp"){s0=$("l_s0").dataset.v;end=$("l_e0").dataset.v||"";if(!/^\d{4}-\d{2}$/.test(s0)){toast("اختار شهر البداية");return false}if(end&&end<s0){toast("شهر النهاية قبل البداية");return false}}
-   if(b)Object.assign(b,{n,a,day,debt:dv,end,s:s0});else S.bills.push({id:uid(),pk:"",n,a,day,s:s0,paid:{},debt:dv,end});save()});
+   if(b)Object.assign(b,{n,a,day,debt:dv,end,s:s0});else{const nb={id:uid(),pk:"",n,a,day,s:s0,paid:{},debt:dv,end};if(!dv&&$("l_ap").querySelector(".chip.on")&&bAct(nb,M))nb.paid[M]={d:M===YM0?todayS():M+"-01",a,x:1};S.bills.push(nb)}save()});
   if(pd)delBtn("l_u",()=>{delete b.paid[M];S.debts.forEach(d=>{const n=d.pays.length;d.pays=d.pays.filter(p=>!(p.b===b.id&&p.m===M));if(d.pays.length!==n){d.paid=drem(d)<=0;if(!d.paid)d.pd=""}})});
   if(b)delBtn("l_x",()=>{stopBill(b.id)})})}
 const monthsBetween=(a,b)=>{const[y1,m1]=a.split("-").map(Number),[y2,m2]=b.split("-").map(Number);return Math.max(1,(y2-y1)*12+m2-m1+1)};
@@ -1094,24 +1107,31 @@ function sheetDebt(id,pre){
 function delPk(id){S.bills.filter(b=>b.pk===id).forEach(b=>stopBill(b.id));S.pk=S.pk.filter(x=>x.id!==id);S.debts.forEach(d=>{if(d.from===id)d.from="sal"})}
 
 function sheetPk(id){
- const p=id?S.pk.find(x=>x.id===id):null;
+ const p=id?S.pk.find(x=>x.id===id):null;const X=(p&&p.x)||[];
+ const xs=j=>`<div class="lbl">حصة ${j+2} (اختياري): شحال غتشد</div><div class="amt" style="margin-top:6rem"><input id="k_t${j+2}" inputmode="decimal" placeholder="0" value="${X[j]?X[j].a:""}" autocomplete="off"><span>درهم</span></div>
+ <div class="chips" id="k_q${j+2}" style="margin-top:6rem">${chipH([["4","¼ ديال الأولى"],["2","½ ديال الأولى"]],"")}</div>
+ <div class="lbl">فأي شهر غتشد هاد الحصة؟</div>${mpH("k_p"+(j+2),X[j]?X[j].pm:"")}`;
  sheet(`<h3>${p?"تعديل القرعة":"قرعة جديدة"}</h3>
  <input class="inp" id="k_n" placeholder="سمية القرعة (مثلا: قرعة الإحسان)" maxlength="30" value="${p?esc(p.n):""}" style="margin-top:2rem">
  <div class="lbl">شحال كتخلص فالشهر</div><div class="amt" style="margin-top:6rem"><input id="k_m" inputmode="decimal" placeholder="0" value="${p&&p.m?p.m:""}" autocomplete="off"><span>د / شهر</span></div>
- <div class="lbl">شحال غتشد فالأخير (المجموع)</div><div class="amt" style="margin-top:6rem"><input id="k_t" inputmode="decimal" placeholder="0" value="${p&&p.t?p.t:""}" autocomplete="off"><span>درهم</span></div>
  <div class="lbl">نهار فالشهر اللي كتخلص فيه</div><input class="inp" id="k_d" inputmode="numeric" placeholder="1 - 31" value="${p&&p.d?p.d:""}" style="margin-top:6rem">
  <div class="lbl">معاش غتبدا؟ (أول خلاص)</div>${mpH("k_s0",(p&&p.s)||M)}
  <div class="lbl">معاش غتسالي؟ (آخر خلاص)</div>${mpH("k_e0",(p&&p.e)||"")}
- <div class="lbl">فأي شهر غتشدها؟</div>${mpH("k_p",(p&&p.pm)||"")}
- ${p?"":'<div class="chips" id="k_b">'+chipH([["1","✓ زيد الخلاص الشهري فالواجبات"]],"1")+"</div>"}
- ${goBtn("k_s")}${p&&p.got?delH("k_u","رجّع: ما قبضتش هاد القرعة"):""}${p?delH("k_x"):""}`,s=>{
-  bindMP("k_p");bindMP("k_s0");bindMP("k_e0");if(!p){$("k_b").addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)c.classList.toggle("on")})}
+ <div class="lbl">حصة 1: شحال غتشد</div><div class="amt" style="margin-top:6rem"><input id="k_t" inputmode="decimal" placeholder="0" value="${p&&p.t?p.t:""}" autocomplete="off"><span>درهم</span></div>
+ <div class="lbl">فأي شهر غتشد هاد الحصة؟</div>${mpH("k_p",(p&&p.pm)||"")}
+ ${xs(0)}${xs(1)}
+ ${p?"":'<div class="chips" id="k_b">'+chipH([["1","✓ زيد الخلاص الشهري فالواجبات"],["2","↳ هاد الشهر ديجا خلصتو · ما تنقصش من الجيب"]],"1")+"</div>"}
+ ${goBtn("k_s")}${p?pkParts(p).filter(q=>q.got).map(q=>delH("k_u"+q.i,"رجّع: ما قبضتش"+(X.length?" (حصة "+(q.i+1)+")":""))).join(""):""}${p?delH("k_x"):""}`,s=>{
+  ["k_p","k_s0","k_e0","k_p2","k_p3"].forEach(bindMP);
+  [2,3].forEach(j=>$("k_q"+j).addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const t=num($("k_t").value);if(!t){toast("دخل المبلغ ديال الحصة 1 الأول");return}$("k_t"+j).value=Math.round(t/+c.dataset.v*100)/100}));
+  if(!p)$("k_b").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;c.classList.toggle("on");const a=$("k_b").querySelector('[data-v="1"]'),b=$("k_b").querySelector('[data-v="2"]');if(c===b&&b.classList.contains("on"))a.classList.add("on");if(c===a&&!a.classList.contains("on"))b.classList.remove("on")});
   $("k_s").onclick=()=>commit($("k_s"),()=>{const n=$("k_n").value.trim(),m=num($("k_m").value),t=num($("k_t").value),pm=$("k_p").dataset.v;if(!n){bad($("k_n"));return false}if(!m){bad($("k_m").parentNode);return false}if(!t){bad($("k_t").parentNode);return false}if(!(parseInt($("k_d").value)>0)){bad($("k_d"));return false}
    const dd=Math.min(31,Math.max(1,parseInt($("k_d").value)||0)),s0=$("k_s0").dataset.v,e0=$("k_e0").dataset.v;
-   if(!e0){toast("اختار الشهر اللي غتسالي فيه القرعة");return false}if(e0<s0){toast("شهر النهاية قبل البداية");return false}if(!pm){toast("اختار الشهر اللي غتشد فيه القرعة");return false}
-   if(p){Object.assign(p,{n,m,t,pm,d:dd,s:s0,e:e0});S.bills.forEach(b=>{if(b.pk===p.id){b.a=m;b.day=dd;b.s=s0;b.end=e0;b.n=/قرعة/.test(n)?n:"قرعة "+n}})}
-   else{const pid=uid();S.pk.push({id:pid,n,m,t,pm,got:false,d:dd,s:s0,e:e0});if($("k_b").querySelector(".chip.on"))S.bills.push({id:uid(),n:/قرعة/.test(n)?n:"قرعة "+n,a:m,day:dd,s:s0,end:e0,paid:{},pk:pid,debt:""})}save()});
-  if(p&&p.got)delBtn("k_u",()=>{p.got=false;const i=S.inc.findIndex(x=>x.k==="qr"&&x.a===p.t&&x.n==="قرعة "+p.n);if(i>=0)S.inc.splice(i,1)});
+   if(!e0){toast("اختار الشهر اللي غتسالي فيه القرعة");return false}if(e0<s0){toast("شهر النهاية قبل البداية");return false}if(!pm){toast("اختار الشهر اللي غتشد فيه الحصة 1");return false}
+   const x=[];for(const j of [2,3]){const a=num($("k_t"+j).value),q=$("k_p"+j).dataset.v;if(a>0){if(!q){toast("اختار شهر الحصة "+j);return false}x.push({a,pm:q,got:!!(X[j-2]&&X[j-2].got)})}}
+   if(p){Object.assign(p,{n,m,t,pm,d:dd,s:s0,e:e0,x});S.bills.forEach(b=>{if(b.pk===p.id){b.a=m;b.day=dd;b.s=s0;b.end=e0;b.n=/قرعة/.test(n)?n:"قرعة "+n}})}
+   else{const pid=uid();S.pk.push({id:pid,n,m,t,pm,got:false,d:dd,s:s0,e:e0,x});if($("k_b").querySelector('.chip.on[data-v="1"]')){const nb={id:uid(),n:/قرعة/.test(n)?n:"قرعة "+n,a:m,day:dd,s:s0,end:e0,paid:{},pk:pid,debt:""};if($("k_b").querySelector('.chip.on[data-v="2"]')&&bAct(nb,M))nb.paid[M]={d:M===YM0?todayS():M+"-01",a:m,x:1};S.bills.push(nb)}}save()});
+  if(p)pkParts(p).filter(q=>q.got).forEach(q=>delBtn("k_u"+q.i,()=>{if(q.i===0)p.got=false;else p.x[q.i-1].got=false;const i=S.inc.findIndex(y=>y.k==="qr"&&y.a===q.t&&y.n.startsWith("قرعة "+p.n));if(i>=0)S.inc.splice(i,1)}));
   if(p)delBtn("k_x",()=>delPk(p.id))})}
 function sheetPkOld(id){
  const p=id?S.pk.find(x=>x.id===id):null;
@@ -1448,7 +1468,7 @@ const HOLDS={
   if(d){d.pays.push({d:todayS(),a,k:"b",b:b.id,m:tm});if(drem(d)<=0){d.paid=true;d.pd=todayS();if(!b.end||b.end>tm)b.end=tm}}
   save();render()},
  debt(id){const d=S.debts.find(x=>x.id===id);if(!d)return;const rm=drem(d);if(rm>0)d.pays.push({d:todayS(),a:rm,k:"d",b:"",m:""});d.paid=true;d.pd=todayS();save();render()},
- pk(id){const p=S.pk.find(x=>x.id===id);if(!p)return;p.got=true;S.inc.push({id:uid(),k:"qr",a:p.t,d:todayS(),n:"قرعة "+p.n});save();render()}};
+ pk(id){const[pid,ix]=id.split("|");const p=S.pk.find(x=>x.id===pid);if(!p)return;const i=+ix||0,q=pkParts(p)[i];if(!q)return;if(i===0)p.got=true;else p.x[i-1].got=true;S.inc.push({id:uid(),k:"qr",a:q.t,d:todayS(),n:pkName(p,i)});save();render()}};
 function tables(){
  const bn=id=>(box(id)||{n:"(محذوف)"}).n;
  const ms=[...new Set([YM0].concat(S.tx.map(x=>x.d.slice(0,7)),S.inc.map(x=>x.d.slice(0,7)),S.debts.map(x=>x.due.slice(0,7))))].sort().reverse();
@@ -1459,7 +1479,7 @@ function tables(){
   "الواجبات":[["الواجب","المبلغ","نهار فالشهر","ينتهي","كريدي مرتبط"]].concat(S.bills.map(b=>{const d=b.debt?S.debts.find(x=>x.id===b.debt):null;return[b.n,b.a,b.day,b.end||"",d?d.who:""]})),
   "الواجبات المخلصة":[["الواجب","الشهر","المبلغ","تاريخ الخلاص"]].concat(bpaid.sort((a,b)=>b[3].localeCompare(a[3]))),
   "الكريدي":[["شكون","المبلغ","المردود","الباقي","آخر أجل","من فين غيتردّ","خالص","ملاحظة"]].concat(S.debts.map(d=>[d.who,d.a,sum(d.pays),drem(d),d.due,fromLabel(d.from),d.paid?"نعم":"لا",d.n])),
-  "القرعات":[["القرعة","كل شهر","المجموع","شهر الشد","تشدات"]].concat(S.pk.map(p=>[p.n,p.m,p.t,p.pm,p.got?"نعم":"لا"])),
+  "القرعات":[["القرعة","كل شهر","المجموع","شهر الشد","تشدات"]].concat(S.pk.map(p=>[p.n,p.m,pkTot(p),pkParts(p).map(q=>q.pm+(q.got?" ✓":"")).join(" + "),pkParts(p).every(q=>q.got)?"نعم":"لا"])),
   "الخدمة":[["التاريخ","وطنية","دولية","ثمن الوطنية","ثمن الدولية","المبلغ"]].concat(S.job.days.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(x=>[x.d,x.n,x.i,x.pn,x.pi,jamt(x)])),
   "الشهور":[["الشهر","الدخل","واجبات مخلصة","كريدي مردود","المصروف","الباقي"]].concat(ms.map(m=>{const c=calcM(m);return[m,c.total,c.bp,c.dp,c.exp,c.rem]}))}}
 function boxHTML(id){
