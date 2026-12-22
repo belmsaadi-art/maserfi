@@ -509,7 +509,7 @@ function norm(o){o=o&&typeof o==="object"?o:{};const f=fresh();const ok=d=>DATE.
  return{v:4,upd:+o.upd||0,bs:["def","most","last","least"].includes(o.bs)?o.bs:"def",
   boxes:o.boxes?arr(o.boxes).map(b=>{const n=String(b.n||"").slice(0,40);return{id:String(b.id||uid()),n,i:String(b.i||"📦").slice(0,4),g:GI[b.g]?b.g:(b.g==="food"?"home":guessG(n))}}):f.boxes,
   tx:arr(o.tx).map(t=>({id:String(t.id||uid()),box:String(t.box||""),a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
-  inc:arr(o.inc).map(t=>({id:String(t.id||uid()),k:KI[t.k]?t.k:"sal",a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80)})),
+  inc:arr(o.inc).map(t=>({id:String(t.id||uid()),k:KI[t.k]?t.k:"sal",a:num(t.a),d:ok(t.d),n:String(t.n||"").slice(0,80),np:t.np?1:0})),
   bills:arr(o.bills).map(b=>{const paid={};if(b.paid&&typeof b.paid==="object")Object.keys(b.paid).forEach(k=>{if(!YMR.test(k))return;const v=b.paid[k];paid[k]=v&&typeof v==="object"?{d:ok(v.d),a:num(v.a)||num(b.a),x:v.x?1:0}:{d:k+"-01",a:num(b.a)}});
    return{id:String(b.id||uid()),pk:b.pk?String(b.pk):"",n:String(b.n||"").slice(0,40),a:num(b.a),day:Math.min(31,Math.max(1,parseInt(b.day)||1)),s:YMR.test(b.s)?b.s:YM0,debt:String(b.debt||""),end:YMR.test(b.end)?b.end:"",paid,gone:!!b.gone}}),
   debts:arr(o.debts).map(b=>{const a=num(b.a);let pays=arr(b.pays).map(p=>({d:ok(p.d),a:num(p.a),k:p.k==="b"?"b":"d",b:String(p.b||""),m:YMR.test(p.m)?p.m:""})).filter(p=>p.a>0);
@@ -540,10 +540,49 @@ const pkTot=p=>pkParts(p).reduce((s,q)=>s+(q.t||0),0);
 const pkNext=p=>pkParts(p).find(q=>!q.got&&q.pm)||pkParts(p)[0];
 const pkName=(p,i)=>"قرعة "+p.n+(p.x&&p.x.length?" (حصة "+(i+1)+")":"");
 const pkLine=p=>(p.m?fmt(p.m)+" د فالشهر · ":"")+pkParts(p).filter(q=>q.t>0||q.pm).map(q=>(q.t?fmt(q.t)+" د ":"")+(q.pm?"فـ "+mlabel(q.pm):"")+(q.got?" ✓":"")).join(" + ");
+function xchart(r,worked,avgR){const left=0;
+ JPD={};
+ if(!worked.length)return`<div class="cd jch"><div class="lb">المبيان ديال المصاريف</div><p class="note" style="margin:8rem 0 0">ما كاين حتى مصروف فهاد المدة.</p></div>`;
+ const W=340,H=178,pl=10,pr=10,pt=28,pb=24,f0=dnum(r.from),L=dnum(r.to)-f0+1,step=L>62?7:1,nb=Math.ceil(L/step);
+ const B=[];worked.forEach(x=>{const i=Math.floor((dnum(x.d)-f0)/step);let b=B.find(q=>q.i===i);if(!b){b={i,v:0,n:0,c:0,d:x.d};B.push(b)}b.v+=x._a;b.n+=x.n;b.c+=x.i});
+ B.sort((a,b)=>a.i-b.i);
+ const mx=(Math.max(...B.map(b=>b.v),avgR)||1)*1.14,base=H-pb;
+ const X=i=>pl+(i+.5)/nb*(W-pl-pr),Y=v=>pt+(1-v/mx)*(base-pt);
+ B.forEach(b=>{b.x=X(b.i);b.y=Y(b.v);const lab=step===1?dlabel(b.d):"أسبوع "+dlabel(dstr(f0+b.i*step));b.t=`<b>${lab}</b> · ${fmt(b.v)} د <span>(${b.n} عملية)</span>`;JPD[b.i]=b});
+ const P=B.map(b=>[b.x,b.y]),curve=mono(P);
+ let pk=B[0],mn=B[0];B.forEach(b=>{if(b.v>pk.v)pk=b;if(b.v<mn.v)mn=b});
+ const showMn=B.length>=3&&mn.v<pk.v;
+ let tr="";
+ if(B.length>=4){const h=Math.floor(B.length/2),av=a=>a.reduce((t,b)=>t+b.v,0)/a.length,f=av(B.slice(0,h)),l=av(B.slice(-h)),q=f?l/f:1;
+  tr=q>1.08?'<span class="tc dn">↗ المصروف كيطلع</span>':q<.92?'<span class="tc up">↘ المصروف كينقص</span>':'<span class="tc">→ مستقر</span>'}
+ else tr='<span class="tc nt">خاص 4 أيام باش يبان الاتجاه</span>';
+ let g=`<defs><linearGradient id="xg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111" stop-opacity=".13"/><stop offset="1" stop-color="#111" stop-opacity="0"/></linearGradient></defs>`;
+ for(let k=0;k<=3;k++){const y=pt+k*(base-pt)/3;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#eef0f3" stroke-width="1"/>`}
+ const tn=dnum(todayS())-f0;
+ if(step===1&&tn>=0&&tn<L)g+=`<line x1="${X(tn).toFixed(1)}" x2="${X(tn).toFixed(1)}" y1="${pt-8}" y2="${base}" stroke="#c9ccd3" stroke-width="1" stroke-dasharray="2 3"/><text x="${X(tn).toFixed(1)}" y="${pt-12}" text-anchor="middle" class="jtx g">اليوم</text>`;
+ const ya=Y(avgR);
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}" stroke="#b9bcc4" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round"/>`;
+ if(B.length>1)g+=`<path d="${curve}L${P[P.length-1][0].toFixed(1)} ${base}L${P[0][0].toFixed(1)} ${base}Z" fill="url(#xg)" class="ja"/>`;
+ if(step===1&&left>0){const lp=P[P.length-1],ex=X(nb-1);g+=`<path d="M${lp[0].toFixed(1)} ${lp[1].toFixed(1)}L${ex.toFixed(1)} ${ya.toFixed(1)}" stroke="#0a8f5a" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round" fill="none" class="jp"/><circle cx="${ex.toFixed(1)}" cy="${ya.toFixed(1)}" r="3.6" fill="#fff" stroke="#0a8f5a" stroke-width="2" class="jp"/>`}
+ if(B.length>1)g+=`<path d="${curve}" pathLength="1" class="jl" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+ B.forEach(b=>{const isP=b===pk,isM=showMn&&b===mn;g+=`<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${isP||isM?5.2:3.4}" fill="${isP?"#d6453d":isM?"#fff":"#111"}" stroke="${isM?"#0a8f5a":"#fff"}" stroke-width="${isM?2.4:1.6}" class="jd"/>`});
+ const lab=(b,c)=>`<text x="${Math.min(W-26,Math.max(26,b.x)).toFixed(1)}" y="${(b.y-10).toFixed(1)}" text-anchor="middle" class="jtx ${c}">${fmt(b.v)}</text>`;
+ g+=lab(pk,"rd");if(showMn)g+=lab(mn,"gr");
+ for(let i=0;i<nb;i++){const show=step===1?(i%5===0||(i===nb-1&&(nb-1)%5>=3)):(i%4===0);if(show)g+=`<text x="${X(i).toFixed(1)}" y="${H-7}" text-anchor="middle" class="jtx ax${step===1&&i===tn?" now":""}">${step===1?+dstr(f0+i).slice(8):dlabel(dstr(f0+i*step))}</text>`}
+ const last=B[B.length-1];
+ g+=`<circle id="jmk" r="9" cx="0" cy="0" fill="none" stroke="#111" stroke-width="1.6" style="transform:translate(${last.x.toFixed(1)}px,${last.y.toFixed(1)}px)"/>`;
+ B.forEach(b=>{g+=`<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="15" fill="transparent" data-act="jp:${b.i}"/>`});
+ return`<div class="cd jch"><div class="jh"><div class="lb">المبيان ديال المصاريف</div>${tr}</div>
+ <svg viewBox="0 0 ${W} ${H}" class="jsv" dir="ltr" role="img">${g}</svg>
+ <div class="jrd" id="jrd">${last.t}</div>
+ <div class="jlg"><span><i class="d r"></i>أكثر نهار صرفتي فيه</span>${showMn?'<span><i class="d g"></i>أقل نهار</span>':""}<span><i class="d b"></i>المعدل</span>${step===1&&left>0?'<span><i class="d p"></i>التقدير</span>':""}</div></div>`}
+
+function xdays(r,flt){const m={};S.tx.filter(x=>inR(x.d,r)&&(!flt||flt(x))).forEach(x=>{const o=m[x.d]||(m[x.d]={d:x.d,n:0,i:0,_a:0});o.n++;o._a+=x.a});return Object.values(m)}
+function xchartFor(r,flt){const l=xdays(r,flt),f0=dnum(r.from),el=Math.max(1,Math.min(dnum(todayS()),dnum(r.to))-f0+1);return xchart(r,l,l.reduce((s,x)=>s+x._a,0)/el)}
 function fromLabel(f){if(f==="sal")return"الصالير";const p=S.pk.find(x=>x.id===f);if(!p)return"الصالير";const nx=pkNext(p).pm;return"قرعة "+p.n+(nx?" ("+MN[+nx.slice(5)-1]+")":"")}
 /* cash view of a period: bills/debts are deducted ONLY when paid */
 function calc(r){
- const inc=S.inc.filter(x=>inR(x.d,r));const by={};KINDS.forEach(k=>by[k[0]]=sum(inc.filter(x=>x.k===k[0])));
+ const inc=S.inc.filter(x=>inR(x.d,r)&&!x.np);const by={};KINDS.forEach(k=>by[k[0]]=sum(inc.filter(x=>x.k===k[0])));
  const total=sum(inc);
  let bp=0,bpn=0;S.bills.forEach(b=>Object.keys(b.paid).forEach(k=>{const p=b.paid[k];if(inR(p.d,r)&&!p.x){bp+=p.a;bpn++}}));
  let dp=0;S.debts.forEach(d=>d.pays.forEach(p=>{if(p.k==="d"&&inR(p.d,r))dp+=p.a}));
@@ -614,7 +653,8 @@ function pBoxes(){
   const g=GI[BG],l=srt(rows.filter(x=>x.b.g===BG)),tot=sum(l.map(x=>({a:x.t})));
   return `<div class="bh"><button class="back" data-act="bgback"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><h1>${g[2]} ${g[1]}</h1><span style="width:40rem"></span></div>
   <div class="tot"><div><small>مصروف الفترة</small><b class="neg">${nm(tot,"bg:t")} د</b></div><div><small>الصناديق</small><b>${l.length}</b></div></div>
-  ${statsCard("exp",r,BG)}
+  ${statsCard("exp",r,BG,1)}
+ ${xchartFor(r,x=>{const b=box(x.box);return b&&b.g===BG})}
   ${sortBar}
   <div class="grid">${l.map(tile).join("")}</div>
   <div class="grid" style="margin-top:12rem"><button class="bx add" data-act="addbox"><i>+</i>صندوق صغير</button></div>`}
@@ -622,7 +662,8 @@ function pBoxes(){
  let go=gr.slice();if(bs==="most")go.sort((x,y)=>y.n-x.n||y.t-x.t);else if(bs==="last")go.sort((x,y)=>y.last.localeCompare(x.last));else if(bs==="least")go.sort((x,y)=>x.n-y.n||x.t-y.t);
  const miss=missingDef().length;
  return mhead("الصناديق")+`<div class="tot"><div><small>مصروف الفترة</small><b class="neg">${nm(c.exp,"bx:all")} د</b></div><div><small>الصناديق الكبيرة</small><b>${gr.length}</b></div></div>
- ${statsCard("exp",r,"*")}
+ ${statsCard("exp",r,"*",1)}
+ ${xchartFor(r)}
  ${sortBar}
  <div class="gg">${go.map(x=>`<button class="gc" data-act="bg:${x.g[0]}"><span class="ge">${x.g[2]}</span><b>${x.g[1]}</b><div class="gt">${nm(x.t,"gc:"+x.g[0])} <small>د</small></div><small>${x.l.length} صندوق صغير</small></button>`).join("")}</div>
  <div class="grid" style="margin-top:12rem"><button class="bx add" data-act="addbox"><i>+</i>صندوق جديد</button>${miss?`<button class="bx add" data-act="adddef"><i>＋</i>زيد ${miss} صندوق مقترح</button>`:""}</div>
@@ -648,7 +689,7 @@ function pDues(){
  return h}
 function pInc(){
  const r=RG(),c=calc(r);const l=S.inc.filter(x=>inR(x.d,r)).sort((a,b)=>b.d.localeCompare(a.d));
- let g="",last="";l.forEach(x=>{if(x.d!==last){if(last)g+="</div>";g+=`<div class="dl">${dlabel(x.d)}</div><div class="rl">`;last=x.d}g+=swr(row(KE[x.k],KI[x.k],esc(x.n),rv(x.a,"+","pos","i:"+x.id)),"mi",x.id)});if(last)g+="</div>";
+ let g="",last="";l.forEach(x=>{if(x.d!==last){if(last)g+="</div>";g+=`<div class="dl">${dlabel(x.d)}</div><div class="rl">`;last=x.d}g+=swr(row(KE[x.k],KI[x.k],esc(x.n)+(x.np?(x.n?" · ":"")+"ما دخلاتش للجيب":""),rv(x.a,"+","pos","i:"+x.id)),"mi",x.id)});if(last)g+="</div>";
  return mhead("الدخل")+`<div class="tot"><div><small>مجموع الدخل</small><b class="pos">${nm(c.total,"i:all")} د</b></div></div>
  ${statsCard("inc",r)}
  ${g||'<div class="cd"><div class="emp">ما دخل حتى فلس فهاد المدة</div></div>'}<div class="acts" style="margin-top:12rem"><button class="btn gn" data-act="addi">+ دخل جديد</button></div>`}
@@ -669,7 +710,7 @@ function dbars(r,list,col){
  v.forEach((q,i)=>{const h=q>0?Math.max(3,q/mx*(H-pb-pt)):0,x=i*bw+g/2;s+=`<rect class="db1" x="${x.toFixed(1)}" y="${(H-pb-h).toFixed(1)}" width="${(bw-g).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4,(bw-g)/2).toFixed(1)}" fill="${q===mx?col:col+"55"}" style="animation-delay:${Math.min(600,i*14)}ms"/>`});
  const im=v.indexOf(mx);s+=`<text x="${Math.min(W-22,Math.max(22,im*bw+bw/2)).toFixed(1)}" y="${(pt-5).toFixed(1)}" text-anchor="middle" style="fill:${col}">${fmt(mx)}</text><text x="0" y="${H-3}">${dlabel(r.from)}</text><text x="${W}" y="${H-3}" text-anchor="end">${dlabel(r.to)}</text>`;
  return `<div class="lbl" style="margin:12rem 0 0">${step>1?"كل أسبوع":"كل نهار"}</div><svg class="db" viewBox="0 0 ${W} ${H}">${s}</svg>`}
-function statsCard(kind,r,grp){
+function statsCard(kind,r,grp,nob){
  const exp=kind==="exp",pal=exp?PAL_E:PAL_I;
  const vb=b=>({n:b.n,i:b.i,v:sum(S.tx.filter(x=>x.box===b.id&&inR(x.d,r)))});
  let its=exp?(grp==="*"?GROUPS.map(g=>({n:g[1],i:g[2],v:sum(S.tx.filter(x=>{const b=box(x.box);return b&&b.g===g[0]&&inR(x.d,r)}))})):S.boxes.filter(b=>!grp||b.g===grp).map(vb)):KINDS.map(k=>({n:k[2],i:k[1],v:sum(S.inc.filter(x=>x.k===k[0]&&inR(x.d,r)))}));
@@ -678,7 +719,7 @@ function statsCard(kind,r,grp){
  const pv=prevR(r),pt=exp?sum(S.tx.filter(x=>inR(x.d,pv))):sum(S.inc.filter(x=>inR(x.d,pv)));
  let cmp;if(pt>0){const q=Math.round((tot-pt)/pt*100),good=exp?q<=0:q>=0;cmp=`<span class="cmp ${q===0?"":good?"g":"b"}">${q>0?"↑":q<0?"↓":"="} ${Math.abs(q)}% ${exp?"فالمصروف":"فالدخل"} مقارنة بالفترة الفارطة (${fmt(pt)} د)</span>`}else cmp='<span class="cmp">ما كان والو فالفترة الفارطة</span>';
  const lgd=its.map((x,i)=>{const p=x.v/tot*100,ps=p>=1?Math.round(p):Math.round(p*10)/10,c=pal[i%pal.length];return`<div class="lg"><div class="lt2"><span><i style="background:${c}"></i>${esc(x.i)} ${esc(x.n)}</span><b>${ps}%</b></div><div class="lb2"><i style="width:${Math.max(2,p).toFixed(1)}%;background:${c}"></i></div><small>${fmt(x.v)} درهم</small></div>`}).join("");
- return `<div class="cd sc"><div class="sec" style="margin:0 0 6rem"><h2>${exp?"فين خرجت الفلوس":"من فين دخلو الفلوس"}</h2></div>${cmp}${donut(its,tot,pal,exp?"خرجت":"دخلت")}${lgd}${dbars(r,exp?S.tx:S.inc,exp?"#d6453d":"#0a8f5a")}</div>`}
+ return `<div class="cd sc"><div class="sec" style="margin:0 0 6rem"><h2>${exp?"فين خرجت الفلوس":"من فين دخلو الفلوس"}</h2></div>${cmp}${donut(its,tot,pal,exp?"خرجت":"دخلت")}${lgd}${nob?"":dbars(r,exp?S.tx:S.inc,exp?"#d6453d":"#0a8f5a")}</div>`}
 const jamt=x=>x.n*x.pn+x.i*x.pi;
 const dnum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 const dstr=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())};
@@ -748,9 +789,9 @@ function pJob(){
  return `<div class="cd"><div class="ah"><div class="lb" style="font-weight:800;color:#111;margin:0">💸 الأفونس (السلف من الخدمة)</div><button class="pls" data-act="jadv" aria-label="أفونس جديد">+</button></div>
  <div class="ln"><span>اللي أخدتي فهاد ${PER?"الفترة":"الشهر"}</span><b class="neg">${nm(ta,"j:av")}</b></div>
  ${earn>0?`<div class="ln"><span>${proj!==null?"التقدير":"اللي وصلتي"} − الأفونس = اللي باقي ليك فآخر الشهر</span><b class="${base-ta<0?"neg":"pos"}">${fmt(Math.max(0,Math.round(base-ta)))}</b></div>`:""}
- <p class="note" style="margin:6rem 0 8rem">الأفونس كيتزاد ليك فالباقي فجيبك دغيا (حيت الفلوس دخلات). فآخر الشهر دخل الصالير الصافي (من بعد ما تنقص الأفونس) باش ما يتحسبش جوج مرات.</p>
+ <p class="note" style="margin:6rem 0 8rem">الأفونس بالعادة كيتزاد ليك فالباقي فجيبك دغيا (حيت الفلوس دخلات)، وإلا بغيتي غير تسجلو بلا ما يزاد فالجيب كاين خيار ملي كتزيدو. فآخر الشهر دخل الصالير الصافي (من بعد ما تنقص الأفونس) باش ما يتحسبش جوج مرات.</p>
  ${av.length?`<div class="rl">${av.map(x=>swr(row("💸",dlabel(x.d),esc(x.n)||"أفونس",rv(x.a,"−","neg","i:"+x.id),""),"mi",x.id)).join("")}</div>`:""}</div>`})()}`)}
-function sheetJPrice(){
+function sheetJPriceOld(){
  const J=S.job;
  sheet(`<h3>أثمنة الكوليات</h3>
  <div class="lbl">🇲🇦 الكوليه الوطنية</div><div class="amt" style="margin-top:6rem"><input id="p_n" inputmode="decimal" placeholder="0" value="${J.pn||""}" autocomplete="off"><span>د / كوليه</span></div>
@@ -782,6 +823,24 @@ function sheetJob(d){
    const n=val("j_n"),i=val("j_i");if(!n&&!i){bad($("j_n"));return}if(!DATE.test(dd)){bad($("j_d"));return}
    const ex=J.days.find(x=>x.d===dd);if(ex){ex.n+=n;ex.i+=i}else J.days.push({d:dd,n,i,pn:J.pn,pi:J.pi});save();render();
    $("j_n").value=0;$("j_i").value=0;tt();upd();toast("✓ تزادو لـ "+dlabel(dd));const b=$("j_s");b.classList.add("done");b.innerHTML=CHK;setTimeout(()=>{b.classList.remove("done");b.textContent="حفظ"},900)}})}
+
+function sheetJPrice(){
+ const J=S.job,has=J.days.length>0;
+ sheet(`<h3>أثمنة الكوليات</h3>
+ <div class="lbl">🇲🇦 الكوليه الوطنية</div><div class="amt" style="margin-top:6rem"><input id="p_n" inputmode="decimal" placeholder="0" value="${J.pn||""}" autocomplete="off"><span>د / كوليه</span></div>
+ <div class="lbl">🌍 الكوليه الدولية</div><div class="amt" style="margin-top:6rem"><input id="p_i" inputmode="decimal" placeholder="0" value="${J.pi||""}" autocomplete="off"><span>د / كوليه</span></div>
+ ${has?`<div id="p_w" style="display:none"><div class="lbl">شنو ندير فالأيام اللي سجلتي من قبل؟</div><div class="chips" id="p_o" style="flex-direction:column;align-items:stretch">${chipH([["n","خليهم بالثمن القديم · الثمن الجديد من دابا"],["a","عاود احسب كلشي بالثمن الجديد"],["d","📅 عاود احسب من تاريخ معين"]],"n")}</div><input class="inp" type="date" id="p_dt" value="${todayS().slice(0,8)}01" style="display:none"></div>`:""}
+ <p class="note">حساب الكوليات بوحدو، ما كيدخلش فالدخل ولا فالباقي.</p>
+ ${goBtn("p_s")}`,s=>{
+  const go=has?chips("p_o"):null;
+  const chg=()=>{if(!has)return;const a=num($("p_n").value),b=num($("p_i").value);$("p_w").style.display=(a!==(J.pn||0)||b!==(J.pi||0))?"":"none"};
+  s.addEventListener("input",chg);
+  if(has)$("p_o").addEventListener("click",()=>{$("p_dt").style.display=go()==="d"?"":"none"});
+  $("p_s").onclick=()=>commit($("p_s"),()=>{const a=num($("p_n").value),b=num($("p_i").value);if(!a&&!b){bad($("p_n").parentNode);return false}
+   const ch=a!==(J.pn||0)||b!==(J.pi||0),m=has&&ch?go():"n",dt=has?$("p_dt").value:"";
+   if(m==="d"&&!DATE.test(dt)){bad($("p_dt"));return false}
+   if(ch&&m!=="n")J.days.forEach(x=>{if(m==="a"||x.d>=dt){x.pn=a;x.pi=b}});
+   J.pn=a;J.pi=b;save()})})}
 const GS=String.raw`// مصاريفي ← Google Sheet
 // بدّل الكلمة السرية هنا (أي كلمة بحروف لاتينية وبلا فراغات)
 const TOKEN = "CHANGE-ME-123";
@@ -972,12 +1031,12 @@ function sheetXI(kind,id,preBox){
  const exp=kind==="x";if(exp&&!S.boxes.length){toast("زيد صندوق الأول");return}
  closeEP(true);closeSheet(true);
  const t=id?(exp?S.tx:S.inc).find(x=>x.id===id):null;
- const st={exp,t,amt:t?String(t.a):"",box:t?t.box:(exp&&preBox||""),g:exp&&((t&&box(t.box))||(preBox&&box(preBox))||{}).g||"",k:t?t.k:((!exp&&preBox)||"tip"),n:t?t.n:"",d:t?t.d:dflt(),cx:false};
+ const st={exp,t,amt:t?String(t.a):"",box:t?t.box:(exp&&preBox||""),g:exp&&((t&&box(t.box))||(preBox&&box(preBox))||{}).g||"",k:t?t.k:((!exp&&preBox)||"tip"),n:t?t.n:"",d:t?t.d:dflt(),cx:false,np:!!(t&&t.np)};
  const el=document.createElement("div");el.className="ep "+(exp?"x":"i");el.id="ep";EP=st;
  const midH=()=>{
   let h;
   if(exp){const gs=GROUPS.filter(g=>S.boxes.some(b=>b.g===g[0]));if(!st.g||!gs.some(g=>g[0]===st.g))st.g=(gs[0]||GROUPS[0])[0];const l=S.boxes.filter(b=>b.g===st.g);h=`<div class="eg">الصندوق الكبير</div><div class="chips">${gs.map(g=>`<button class="chip${g[0]===st.g?" on":""}" data-g="${g[0]}">${g[2]} ${g[1]}</button>`).join("")}</div><div class="eg">الصندوق الصغير</div><div class="chips">${l.map(b=>`<button class="chip${b.id===st.box?" on":""}" data-b="${b.id}">${esc(b.i)} ${esc(b.n)}</button>`).join("")}</div>`}
-  else h=`<div class="eg">النوع</div><div class="chips">${KINDS.filter(k=>k[0]!=="qr"||(t&&t.k==="qr")).map(k=>`<button class="chip${k[0]===st.k?" on":""}" data-k="${k[0]}">${k[1]} ${k[2]}</button>`).join("")}</div>`+(!t&&st.k==="loan"?'<p class="note">السلف كيتسجل فالكريدي. غادي نسولك شكون سلفك من بعد.</p>':"");
+  else h=`<div class="eg">النوع</div><div class="chips">${KINDS.filter(k=>k[0]!=="qr"||(t&&t.k==="qr")).map(k=>`<button class="chip${k[0]===st.k?" on":""}" data-k="${k[0]}">${k[1]} ${k[2]}</button>`).join("")}</div>`+(!t&&st.k==="loan"?'<p class="note">السلف كيتسجل فالكريدي. غادي نسولك شكون سلفك من بعد.</p>':"")+(st.k==="adv"?`<div class="eg">واش تزاد فالجيب؟</div><div class="chips"><button class="chip${!st.np?" on":""}" data-np="0">✓ آه، زيدها فالجيب</button><button class="chip${st.np?" on":""}" data-np="1">لا، غير سجّلها</button></div><p class="note">${st.np?"غير غادي تتسجل فالأفونس وتتنقص من الصالير، وما غاديش تزاد فالباقي فجيبك.":"الفلوس غادي تزاد فالباقي فجيبك دابا."}</p>`:"");
   const cust=st.cx||(st.d!==todayS()&&st.d!==ymd(-1));
   h+=`<div class="eg">التاريخ</div><div class="chips"><button class="chip${st.d===todayS()&&!st.cx?" on":""}" data-d="0">اليوم</button><button class="chip${st.d===ymd(-1)&&!st.cx?" on":""}" data-d="-1">البارح</button><button class="chip${cust?" on":""}" data-d="x">📅 ${cust&&DATE.test(st.d)&&st.d!==todayS()&&st.d!==ymd(-1)?dlabel(st.d):"تاريخ آخر"}</button></div>${cust?`<input class="inp" type="date" id="e_dd" value="${st.d}" style="margin-top:8rem">`:""}
   <button class="enb" data-ep="note">✎ ${st.n?esc(st.n):"زيد ملاحظة (اختياري)"}</button>`;
@@ -1008,6 +1067,7 @@ function sheetXI(kind,id,preBox){
   if(b.dataset.q){const v=Math.round((num(st.amt)+ +b.dataset.q)*100)/100;st.amt=String(v);showAmt();return}
   if(b.dataset.g){st.g=b.dataset.g;if(st.box&&(box(st.box)||{}).g!==st.g)st.box="";draw(true);return}
   if(b.dataset.b){st.box=b.dataset.b;draw(true);return}
+  if(b.dataset.np!==undefined){st.np=b.dataset.np==="1";draw(true);return}
   if(b.dataset.k){st.k=b.dataset.k;draw(true);return}
   if(b.dataset.d!==undefined){const v=b.dataset.d;if(v==="x"){st.cx=true}else{st.cx=false;st.d=ymd(+v)}draw(true);return}
   const a=b.dataset.ep;
@@ -1021,7 +1081,7 @@ function sheetXI(kind,id,preBox){
    if(!DATE.test(st.d))st.d=todayS();
    commit(b,()=>{
     if(exp){const o={box:st.box,a,n:st.n.trim(),d:st.d};if(t)Object.assign(t,o);else S.tx.push({id:uid(),...o})}
-    else{const o={k:st.k,a,n:st.n.trim(),d:st.d};if(t)Object.assign(t,o);else S.inc.push({id:uid(),...o})}
+    else{const o={k:st.k,a,n:st.n.trim(),d:st.d,np:st.k==="adv"&&st.np?1:0};if(t)Object.assign(t,o);else S.inc.push({id:uid(),...o})}
     save()},{ep:true})}
  });
  el.addEventListener("change",e=>{if(e.target.id==="e_dd"&&DATE.test(e.target.value)){st.d=e.target.value;draw(true)}});
